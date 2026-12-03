@@ -72,9 +72,13 @@ class TwoLabelSurrogate:
 def p_in_window(mu, sd, lo, hi, beta=1.0):
     """Probability that a normal posterior falls inside [lo, hi].
 
-    beta widens every posterior.  beta = 1 is the plain probability; beta > 1
-    makes the acquisition prefer candidates the surrogate is unsure about,
-    which is the exploration dial.
+    beta scales the predicted uncertainty before the probability is taken.
+    beta = 1 is the plain probability.  beta > 1 flattens the probability
+    across candidates, which indirectly favours ones the model is unsure
+    about -- it is a scaling factor on sd, not a tuned exploration dial, and
+    sd here is the disagreement between trees rather than a calibrated
+    posterior.  Measured over 20 seeds, beta = 1 found more targets than
+    beta = 2 (21.7 +- 5.3 against 19.7 +- 5.1).
     """
     s = beta * sd
     return norm.cdf((hi - mu) / s) - norm.cdf((lo - mu) / s)

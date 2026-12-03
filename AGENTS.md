@@ -1,4 +1,8 @@
-# Project: can a Bayesian loop find visible-light emitters among ternary metal halides with fewer DFT calculations than random search?
+# Project: can a Bayesian loop find direct-gap halides in a fixed energy window with fewer DFT calculations than random search?
+
+A target is a direct band gap between 1.77 and 3.10 eV.  That is an
+electronic-structure filter, not a claim about emission: never write
+"emitter" where the thing measured is a gap.
 
 Read this file before doing anything. The rules below are not suggestions.
 

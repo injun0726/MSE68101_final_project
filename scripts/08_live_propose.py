@@ -1,18 +1,17 @@
 """Propose the next few candidates for you to calculate by hand.
 
-    python scripts/08_live_propose.py                 # 2 model picks + 1 random
-    python scripts/08_live_propose.py --model 2 --random 1
+    python scripts/08_live_propose.py                 # 4 model picks
+    python scripts/08_live_propose.py --model 4 --random 0
 
 The surrogate starts from the whole frozen pool, so it is informed from the
 first live round: there is no reason to spend real calculations on random
-starts when 2,515 labels already exist. Every round adds the new live labels
+starts when 3,678 labels already exist. Every round adds the new live labels
 to that training set and refits.
 
-Each round also proposes one candidate drawn at random from the same live
-pool. The two groups are calculated identically, so the model picks have a
-baseline to be compared against. With a handful of candidates per group the
-comparison is a demonstration, not a statistic; the headline number comes
-from the frozen campaign.
+--random is kept for completeness and defaults to 0. Random picks are not
+part of this campaign: with a handful of candidates they would be neither a
+baseline nor a statistic, and the headline comparison against random comes
+from the 20-seed frozen campaign where it is measurable.
 
 The predicted gap is recorded for every proposal before the calculation is
 run, so the surrogate is on record rather than being judged after the fact.
@@ -37,8 +36,8 @@ from src.live_pool import make_structure  # noqa: E402
 from src.surrogate import TwoLabelSurrogate, p_in_window  # noqa: E402
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--model", type=int, default=2, help="model-picked per round")
-parser.add_argument("--random", type=int, default=1, help="random-picked per round")
+parser.add_argument("--model", type=int, default=4, help="model-picked per round")
+parser.add_argument("--random", type=int, default=0, help="random-picked per round")
 args = parser.parse_args()
 
 cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
