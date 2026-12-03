@@ -2,3 +2,13 @@
 data/raw/
 __pycache__/
 figures/
+
+# VASP: licensed potentials must never be committed, and the big binaries
+# are regenerable from the inputs.
+POTCAR
+*/POTCAR
+**/POTCAR
+WAVECAR
+CHGCAR
+CHG
+PROCAR

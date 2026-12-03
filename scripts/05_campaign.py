@@ -1,0 +1,62 @@
+"""Run every campaign: each method, each seed, same pool and same budget.
+
+The random baseline uses the same pool, the same budget and the same seeds as
+every model-driven method, so the only difference between the curves is how
+the next candidate is chosen.
+"""
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.campaign import run_campaign  # noqa: E402
+from src.oracle import frozen_oracle  # noqa: E402
+
+cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
+camp, tgt = cfg["campaign"], cfg["target"]
+
+pool = pd.read_csv(cfg["pool"]["campaign_file"])
+features = pd.read_csv(cfg["pool"]["features_file"])
+
+# The campaign must never see a label except through the oracle.
+LABELS = {"gap", "direct", "ehull"}
+assert not (LABELS & set(features.columns)), "label column leaked into features"
+assert len(pool) == len(features), "pool and features are misaligned"
+
+X = features.to_numpy(dtype=float)
+window = (tgt["gap_lo"], tgt["gap_hi"])
+
+# Reporting only: the true gaps, used to record how wrong the surrogate is
+# about candidates it has not queried.  run_campaign reads this after each
+# pick has been made and never lets it influence a choice.
+diagnostic_gaps = pool.gap.to_numpy(dtype=float)
+
+Path("results").mkdir(exist_ok=True)
+log_path = Path(cfg["paths"]["query_log"])
+if log_path.exists():
+    log_path.unlink()
+
+curves = []
+for method in camp["methods"]:
+    for seed in camp["seeds"]:
+        oracle = frozen_oracle(pool, log_path=log_path)
+        curve = run_campaign(
+            pool, X, oracle, window, method, seed,
+            budget=camp["budget"], n_start=camp["n_start"],
+            beta=camp["beta"], refit_every=camp["refit_every"],
+            diagnostic_gaps=diagnostic_gaps,
+        )
+        # One query must mean one revealed candidate.
+        assert oracle.n_unique == len(curve), "budget accounting is wrong"
+        curves.append(curve)
+    done = pd.concat(curves)
+    last = done[(done.method == method) & (done.step == camp["budget"])]
+    print(f"{method:11s} found {last.n_found.mean():5.2f} +- {last.n_found.std():4.2f}"
+          f"   first hit at {last.first_hit.mean():6.1f}")
+
+out = pd.concat(curves, ignore_index=True)
+out.to_csv(cfg["paths"]["results"], index=False)
+print("\nsaved", cfg["paths"]["results"], f"({len(out)} rows)")
