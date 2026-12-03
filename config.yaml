@@ -1,0 +1,38 @@
+# Every number the campaign depends on lives here.
+# Changing a number here is the only way to change a run.
+
+pool:
+  raw_source: data/pool_raw_ternary_halides.csv   # every polymorph, built by scripts/02
+  source: data/pool_final.csv      # one row per composition, built by scripts/03
+  ehull_max: 0.05                  # eV/atom above the convex hull; synthesisable
+  campaign_file: data/pool_campaign.csv
+  features_file: data/features.csv
+
+target:
+  # 400-700 nm, the visible range.  A target is a DIRECT gap inside it.
+  gap_lo: 1.77
+  gap_hi: 3.10
+  require_direct: true
+
+campaign:
+  budget: 150          # queries per campaign, random starts included
+  n_start: 10          # random starts, counted against the budget
+  beta: 2.0            # posterior widening for the pt_explore acquisition
+  refit_every: 5       # queries between surrogate refits
+  methods: [random, greedy, pt, pt_explore]
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+          10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+
+metrics:
+  # The acceleration factor needs a target count to compare against.  At a
+  # target rate of 6.14% the random baseline needs about 163 queries to reach
+  # 10 targets, which is more than the budget, so 10 would be unreachable for
+  # most seeds.  Fixed at 5 before the rerun results were read.
+  af_threshold: 5
+  mae_common_file: results/mae_common.csv
+  checkpoint_every: 10        # queries between common-set MAE checkpoints
+
+paths:
+  results: results/curves.csv
+  query_log: results/query_log.jsonl
+  figures: figures
