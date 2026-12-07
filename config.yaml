@@ -34,5 +34,9 @@ metrics:
 
 paths:
   results: results/curves.csv
-  query_log: results/query_log.jsonl
+  # Two logs, not one.  scripts/05 rewrites its log on every run, and the
+  # live labels are the evidence behind the bonus: they must not sit in a
+  # file that a rerun of the frozen campaign deletes.
+  frozen_query_log: results/frozen_query_log.jsonl
+  live_query_log: results/live_query_log.jsonl
   figures: figures

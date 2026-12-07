@@ -35,7 +35,9 @@ window = (tgt["gap_lo"], tgt["gap_hi"])
 diagnostic_gaps = pool.gap.to_numpy(dtype=float)
 
 Path("results").mkdir(exist_ok=True)
-log_path = Path(cfg["paths"]["query_log"])
+# Only the frozen log is rewritten here.  The live log is a separate file
+# so that rerunning this campaign cannot delete the DFT labels.
+log_path = Path(cfg["paths"]["frozen_query_log"])
 if log_path.exists():
     log_path.unlink()
 

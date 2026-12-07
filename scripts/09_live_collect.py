@@ -95,7 +95,7 @@ for row in todo.itertuples():
 labels.to_csv(labels_path, index=False)
 
 # The query log is what makes the live campaign replayable.
-with open(cfg["paths"]["query_log"], "a", encoding="utf-8") as handle:
+with open(cfg["paths"]["live_query_log"], "a", encoding="utf-8") as handle:
     for row in labels[labels.formula.isin(
             [r.formula for r in todo.itertuples()])].dropna(subset=["gap"]).itertuples():
         handle.write(json.dumps({
