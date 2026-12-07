@@ -42,7 +42,7 @@ CHECKPOINTS = list(range(EVERY, BUDGET + 1, EVERY))
 
 curves = pd.read_csv(cfg["paths"]["results"])
 pool = pd.read_csv(cfg["pool"]["campaign_file"])
-features = pd.read_csv(cfg["pool"]["features_file"])
+features = pd.read_csv(cfg["pool"]["features_file"], index_col=0)
 
 assert len(pool) == len(features), "pool and features are misaligned"
 assert not ({"gap", "direct", "ehull"} & set(features.columns)), \

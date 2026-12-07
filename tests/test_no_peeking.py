@@ -22,7 +22,7 @@ LABEL_COLUMNS = {"gap", "direct", "ehull"}
 @pytest.fixture(scope="module")
 def data():
     pool = pd.read_csv(CFG["pool"]["campaign_file"])
-    features = pd.read_csv(CFG["pool"]["features_file"])
+    features = pd.read_csv(CFG["pool"]["features_file"], index_col=0)
     return pool, features
 
 
@@ -32,8 +32,16 @@ def test_features_contain_no_labels(data):
 
 
 def test_pool_and_features_aligned(data):
+    """Row i of the features must describe the candidate in row i of the pool.
+
+    Equal row counts do not show that.  The feature matrix carries the
+    material id as its index, so the two files are compared id by id and in
+    order: a reordered or regenerated features file fails here instead of
+    silently pairing a candidate with another candidate's descriptors.
+    """
     pool, features = data
     assert len(pool) == len(features)
+    assert list(features.index) == list(pool["mid"]), "features are not aligned to the pool"
 
 
 def test_pool_has_no_duplicate_compositions(data):

@@ -29,6 +29,13 @@ print(f"targets (direct gap in {lo}-{hi} eV): {int(targets.sum())}"
       f"  = {100 * targets.mean():.2f}% of the pool")
 
 Path("data").mkdir(exist_ok=True)
+# The feature matrix carries the material id as its index, so the pairing
+# with the pool can be checked instead of assumed.  Row order alone is not
+# evidence that row i of one file describes the same candidate as row i of
+# the other; tests/test_no_peeking.py compares the ids.
+features.index = pool["mid"].to_numpy()
+features.index.name = "mid"
+
 pool.to_csv(cfg["pool"]["campaign_file"], index=False)
-features.to_csv(cfg["pool"]["features_file"], index=False)
+features.to_csv(cfg["pool"]["features_file"])
 print("saved", cfg["pool"]["campaign_file"], "and", cfg["pool"]["features_file"])

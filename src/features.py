@@ -106,6 +106,13 @@ def build_features(formulas) -> pd.DataFrame:
     frame = pd.DataFrame.from_records(records)
     # A handful of elements lack some tabulated property; fill with the
     # column median so that every candidate stays in the pool.
+    #
+    # The median is taken over the whole pool, not over the queried subset.
+    # It is computed from the DESCRIPTORS, which are known for every
+    # candidate before any query, and never from gap or direct, so no label
+    # crosses here.  It does mean the phrase "everything is fit on the
+    # queried subset only" is true of the surrogate and the scaler but not
+    # of this fill, and the documents say so.
     return frame.fillna(frame.median(numeric_only=True))
 
 

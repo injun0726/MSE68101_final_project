@@ -19,7 +19,7 @@ cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
 camp, tgt = cfg["campaign"], cfg["target"]
 
 pool = pd.read_csv(cfg["pool"]["campaign_file"])
-features = pd.read_csv(cfg["pool"]["features_file"])
+features = pd.read_csv(cfg["pool"]["features_file"], index_col=0)
 
 # The campaign must never see a label except through the oracle.
 LABELS = {"gap", "direct", "ehull"}
@@ -29,10 +29,17 @@ assert len(pool) == len(features), "pool and features are misaligned"
 X = features.to_numpy(dtype=float)
 window = (tgt["gap_lo"], tgt["gap_hi"])
 
-# Reporting only: the true gaps, used to record how wrong the surrogate is
-# about candidates it has not queried.  run_campaign reads this after each
-# pick has been made and never lets it influence a choice.
-diagnostic_gaps = pool.gap.to_numpy(dtype=float)
+# The campaign is run with no access to the true gaps at all.
+#
+# run_campaign can take a diagnostic_gaps array and record how wrong the
+# surrogate is about candidates it has not queried.  It reads that array
+# only after a pick has been made, so it cannot steer a choice -- but it
+# still hands the whole answer key to the function, and that is a weaker
+# guarantee than not handing it over.  The same measurement now lives in
+# scripts/11_mae_common.py, which refits from the recorded query order
+# after the campaign is finished and scores every method on one common
+# set, so nothing is lost by passing None here.
+diagnostic_gaps = None
 
 Path("results").mkdir(exist_ok=True)
 # Only the frozen log is rewritten here.  The live log is a separate file
@@ -49,7 +56,7 @@ for method in camp["methods"]:
             pool, X, oracle, window, method, seed,
             budget=camp["budget"], n_start=camp["n_start"],
             beta=camp["beta"], refit_every=camp["refit_every"],
-            diagnostic_gaps=diagnostic_gaps,
+            diagnostic_gaps=diagnostic_gaps,   # None: see above
         )
         # One query must mean one revealed candidate.
         assert oracle.n_unique == len(curve), "budget accounting is wrong"

@@ -25,11 +25,24 @@ def _score(method, X_unseen, surrogate, lo, hi, beta):
     """Acquisition score for every unseen candidate."""
     mu, sd = surrogate.posterior(X_unseen)
     p_dir = surrogate.p_direct(X_unseen)
-    centre = 0.5 * (lo + hi)
 
     if method == "greedy":
-        # Mean prediction only: the uncertainty is ignored entirely.
-        return -np.abs(mu - centre) * p_dir
+        # "pt" with the uncertainty taken out, and nothing else changed:
+        # letting sd -> 0 in p_in_window turns the window probability into
+        # the indicator that the mean prediction lands inside the window.
+        #
+        # The earlier form, -|mu - centre| * p_dir, was wrong.  The first
+        # factor is negative, so multiplying by p_dir RAISED the score of a
+        # candidate the model thought was indirect: at a distance of 0.5 eV,
+        # p_dir = 0.1 scored -0.05 and beat p_dir = 0.9 at -0.45.  Over 20
+        # seeds that arm picked direct gaps 25.9% of the time, below the
+        # 27.0% of random choice and below the pool's own 26.4%.
+        #
+        # When no candidate is predicted inside the window every score is 0,
+        # and the tie-break below falls back to a seeded random pick, which
+        # is the honest behaviour for an acquisition with no uncertainty to
+        # fall back on.
+        return ((mu >= lo) & (mu <= hi)).astype(float) * p_dir
     if method == "pt":
         # Probability that this candidate is a target.
         return p_in_window(mu, sd, lo, hi, beta=1.0) * p_dir
