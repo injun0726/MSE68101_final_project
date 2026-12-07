@@ -27,7 +27,7 @@ lo, hi = cfg["target"]["gap_lo"], cfg["target"]["gap_hi"]
 
 LABEL = {
     "random": "random search",
-    "greedy": "greedy (mean only)",
+    "greedy": "greedy (no uncertainty)",
     "pt": "probability of target",
     "pt_explore": "probability of target, widened",
 }
