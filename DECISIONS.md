@@ -168,15 +168,31 @@ normal approximation to the tree spread.
 directness are not independent, so this is an approximation of convenience,
 not a joint probability. It is reported as such.
 
-Three comparisons run alongside it so the role of uncertainty is measured
+Four comparisons run alongside it so the role of uncertainty is measured
 rather than asserted:
 - `random` - the baseline.
-- `greedy` - the same acquisition with the uncertainty removed: letting
-  `sd -> 0` in `p_in_window` turns the window probability into the indicator
-  `1[lo <= mu <= hi]`, so greedy scores `1[lo <= mu <= hi] * p_direct`.
-  Nothing else differs from `pt`.
+- `greedy` - `1[lo <= mu <= hi] * p_direct`, the `sd -> 0` limit of the
+  acquisition. **It removes two things at once**: the uncertainty and the
+  graded distance to the window, because in that limit a candidate predicted
+  at the centre and one predicted just inside the edge score the same. A tie
+  between `greedy` and `pt` therefore does not say which of the two mattered,
+  which is why the next arm exists.
+- `pt_flat` - every candidate is given the **same** predicted spread, the
+  median of the predicted ones at that step. The graded distance survives and
+  only the candidate-to-candidate variation in uncertainty is gone, so
+  `pt` against `pt_flat` isolates what that variation is worth.
 - `pt_explore` - the same probability with every predicted uncertainty
   multiplied by `beta = 2`.
+
+**`beta` is not swept, and that is deliberate.** The premise of the project is
+that a query is expensive: one campaign is 150 DFT calculations, so a sweep
+over four settings at 20 seeds would be 12,000 of them spent on tuning rather
+than on searching. A setting chosen after seeing which one won would also sit
+badly beside the rule in entry 10 that the metrics were fixed before the
+results were read. `beta = 1` was fixed on an earlier 20-seed measurement in
+which it found more targets than `beta = 2`, and `pt_explore` is kept as the
+reported comparison at the value it was measured against, not as a candidate
+for selection.
 
 **The uncertainty term is not doing the work.** Measured over 20 seeds:
 

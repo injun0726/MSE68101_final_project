@@ -13,7 +13,7 @@ import pandas as pd
 
 from .surrogate import TwoLabelSurrogate, p_in_window
 
-METHODS = ("random", "greedy", "pt", "pt_explore")
+METHODS = ("random", "greedy", "pt_flat", "pt", "pt_explore")
 
 
 def is_target(gap, direct, lo, hi):
@@ -43,6 +43,21 @@ def _score(method, X_unseen, surrogate, lo, hi, beta):
         # is the honest behaviour for an acquisition with no uncertainty to
         # fall back on.
         return ((mu >= lo) & (mu <= hi)).astype(float) * p_dir
+    if method == "pt_flat":
+        # The clean ablation of the uncertainty.
+        #
+        # "greedy" removes the uncertainty by letting sd -> 0, but that limit
+        # also collapses the graded distance: a candidate predicted at the
+        # centre of the window and one predicted just inside its edge score
+        # the same.  Two things change at once, so a tie between greedy and
+        # pt does not say which of them mattered.
+        #
+        # Here every candidate is given the SAME spread -- the median of the
+        # predicted ones at this step -- so the graded distance survives and
+        # only the candidate-to-candidate variation in uncertainty is gone.
+        # pt against this arm isolates what that variation is worth.
+        flat = np.full_like(sd, float(np.median(sd)))
+        return p_in_window(mu, flat, lo, hi, beta=1.0) * p_dir
     if method == "pt":
         # Probability that this candidate is a target.
         return p_in_window(mu, sd, lo, hi, beta=1.0) * p_dir

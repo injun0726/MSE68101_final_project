@@ -27,11 +27,12 @@ lo, hi = cfg["target"]["gap_lo"], cfg["target"]["gap_hi"]
 
 LABEL = {
     "random": "random search",
-    "greedy": "greedy (no uncertainty)",
+    "greedy": "greedy (no uncertainty, no distance)",
+    "pt_flat": "probability of target, one spread for all",
     "pt": "probability of target",
     "pt_explore": "probability of target, widened",
 }
-COLOUR = {"random": "0.45", "greedy": "tab:orange",
+COLOUR = {"random": "0.45", "greedy": "tab:orange", "pt_flat": "tab:red",
           "pt": "tab:blue", "pt_explore": "tab:green"}
 
 

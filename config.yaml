@@ -19,7 +19,10 @@ campaign:
   n_start: 10          # random starts, counted against the budget
   beta: 2.0            # posterior widening for the pt_explore acquisition
   refit_every: 5       # queries between surrogate refits
-  methods: [random, greedy, pt, pt_explore]
+  # pt_flat gives every candidate the same predicted spread, so it keeps the
+  # graded distance to the window and drops only the candidate-to-candidate
+  # variation in uncertainty.  greedy drops both at once.
+  methods: [random, greedy, pt_flat, pt, pt_explore]
   seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
           10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
