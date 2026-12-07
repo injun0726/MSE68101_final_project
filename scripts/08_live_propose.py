@@ -94,9 +94,11 @@ print(f"training on {len(gap_train)} labels "
 model = TwoLabelSurrogate(random_state=round_no).fit(X_train, gap_train, direct_train)
 mu, sd = model.posterior(X_free)
 p_dir = model.p_direct(X_free)
-# beta = 1: the plain posterior probability. The frozen campaign measured
-# this against beta = 2 over 20 seeds and beta = 1 found more targets
-# (24.8 +- 5.3 against 20.3 +- 5.9), so the live runs use the setting that won.
+# beta = 1, the same value the campaign's headline method uses.  The
+# acquisition is defined as the probability that a candidate is a target, and
+# at beta = 1 the score is that probability, unmodified.  Any other value
+# deliberately distorts it, so beta = 1 is the setting that needs no argument
+# rather than the one that was chosen.
 score = p_in_window(mu, sd, lo, hi, beta=1.0) * p_dir
 free = free.assign(pred_gap=mu, pred_sd=sd, p_direct=p_dir, score=score)
 

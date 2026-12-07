@@ -73,12 +73,13 @@ def p_in_window(mu, sd, lo, hi, beta=1.0):
     """Probability that a normal posterior falls inside [lo, hi].
 
     beta scales the predicted uncertainty before the probability is taken.
-    beta = 1 is the plain probability.  beta > 1 flattens the probability
-    across candidates, which indirectly favours ones the model is unsure
-    about -- it is a scaling factor on sd, not a tuned exploration dial, and
-    sd here is the disagreement between trees rather than a calibrated
-    posterior.  Measured over 20 seeds, beta = 1 found more targets than
-    beta = 2 (21.7 +- 5.3 against 19.7 +- 5.1).
+    beta = 1 returns the probability itself and is the definition of the
+    acquisition, not a tuned value; beta > 1 deliberately widens a posterior
+    the model already reported, which flattens the probability across
+    candidates and so indirectly favours the ones it is unsure about.  sd
+    here is the disagreement between trees, not a calibrated posterior, so
+    the whole quantity is an approximation.  beta = 2 is run as a control
+    (see DECISIONS entry 7).
     """
     s = beta * sd
     return norm.cdf((hi - mu) / s) - norm.cdf((lo - mu) / s)

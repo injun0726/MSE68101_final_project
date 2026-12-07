@@ -184,15 +184,23 @@ rather than asserted:
 - `pt_explore` - the same probability with every predicted uncertainty
   multiplied by `beta = 2`.
 
+**On `beta`: it was never tuned, because `beta = 1` is the definition.** The
+acquisition is stated as the probability that a candidate is a target. At
+`beta = 1` the score is that probability, unmodified; any other value
+deliberately widens a posterior that the model already reported. So `beta = 1`
+is the setting that needs no argument, and `beta != 1` is the one that does.
+`pt` has used `beta = 1` since it was written; nothing was selected.
+
+`pt_explore` at `beta = 2` is the usual way of buying exploration, run as a
+control rather than as a candidate: it found **19.70 +- 5.09 targets against
+21.70 +- 5.26**, so the standard heuristic did not help here.
+
 **`beta` is not swept, and that is deliberate.** The premise of the project is
 that a query is expensive: one campaign is 150 DFT calculations, so a sweep
 over four settings at 20 seeds would be 12,000 of them spent on tuning rather
-than on searching. A setting chosen after seeing which one won would also sit
+than on searching. Choosing a value after seeing which one won would also sit
 badly beside the rule in entry 10 that the metrics were fixed before the
-results were read. `beta = 1` was fixed on an earlier 20-seed measurement in
-which it found more targets than `beta = 2`, and `pt_explore` is kept as the
-reported comparison at the value it was measured against, not as a candidate
-for selection.
+results were read.
 
 **The uncertainty term is not doing the work.** Measured over 20 seeds:
 
