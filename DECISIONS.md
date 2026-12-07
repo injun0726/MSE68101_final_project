@@ -138,6 +138,14 @@ The tree spread is **ensemble disagreement, not a calibrated posterior.** It
 is used as if it were a standard deviation in the acquisition, which is an
 approximation and is reported as one.
 
+Two later measurements show how weak that estimate is. The live round
+recorded a predicted spread for each candidate before the calculation: of ten
+candidates, **none** had its true gap inside one predicted standard deviation
+and four inside two (entry 11). And removing the spread from the acquisition
+entirely costs nothing measurable (entry 7). The spread is kept because the
+acquisition is defined in terms of it, not because it has been shown to carry
+information.
+
 **Alternative rejected: Gaussian process with a Matern kernel.** **[pre-rebuild]**
 Measured: the posterior standard deviation stayed at **1.10-1.14 eV** for 50,
 150 and 400 training points, against a pool standard deviation of 1.343 eV.
@@ -160,20 +168,38 @@ normal approximation to the tree spread.
 directness are not independent, so this is an approximation of convenience,
 not a joint probability. It is reported as such.
 
-Three comparisons run alongside it so the role of uncertainty is visible
+Three comparisons run alongside it so the role of uncertainty is measured
 rather than asserted:
 - `random` - the baseline.
-- `greedy` - mean prediction only, uncertainty ignored entirely.
+- `greedy` - the same acquisition with the uncertainty removed: letting
+  `sd -> 0` in `p_in_window` turns the window probability into the indicator
+  `1[lo <= mu <= hi]`, so greedy scores `1[lo <= mu <= hi] * p_direct`.
+  Nothing else differs from `pt`.
 - `pt_explore` - the same probability with every predicted uncertainty
   multiplied by `beta = 2`.
 
+**The uncertainty term is not doing the work.** Measured over 20 seeds:
+
+| | targets at 150 | paired against random |
+|---|---|---|
+| pt (beta = 1) | 21.70 +- 5.26 | 19-1-0, t = 8.34 |
+| greedy (no uncertainty) | 21.45 +- 5.77 | **20-0-0, t = 9.06** |
+| pt_explore (beta = 2) | 19.70 +- 5.09 | 19-0-1 |
+
+Seed by seed, `pt` against `greedy` is **9 wins, 1 tie, 10 losses**, a mean
+difference of **+0.25 targets with t = 0.17**. The two are indistinguishable.
+What produces the enrichment is the mean band gap prediction together with the
+directness classifier; converting the tree spread into a window probability
+adds nothing that this measurement can detect.
+
 **On `beta`.** It is a **scaling factor on the predicted uncertainty**, not an
 exploration dial with a tuned setting. Enlarging the predicted uncertainty
-makes the window probability flatter across candidates, which indirectly
-favours ones the model is unsure about. Measured over 20 seeds, `beta = 1`
-found more targets than `beta = 2` (21.7 +- 5.3 against 19.7 +- 5.1), so the
-plain probability is the headline method and the widened one is reported as
-the comparison it is.
+makes the window probability flatter across candidates. `beta = 1` found more
+targets than `beta = 2` (21.70 against 19.70; paired 11-1-8, t = 1.49), so the
+plain probability is the headline and the widened one is reported as the
+comparison it is. Neither widening the uncertainty nor removing it changes the
+result much, which is consistent with the spread being a weak estimate to
+begin with (entry 6, and the live calibration in entry 11).
 
 ---
 
@@ -209,12 +235,13 @@ and the same 20 seeds, so the seed is the only shared source of variation.
 
 | metric | random | greedy | pt | pt_explore |
 |---|---|---|---|---|
-| targets found at 150 | 9.1 +- 2.3 | 11.3 +- 3.5 | **21.7 +- 5.3** | 19.7 +- 5.1 |
-| enrichment over random | 1.00x | 1.24x | **2.38x** | 2.16x |
-| queries to 5 targets | 83.6 | 71.8 | **44.6** | 48.7 |
-| acceleration factor, conditional | - | 1.44 +- 0.84 | **2.02 +- 0.85** | 1.85 +- 0.73 |
+| targets found at 150 | 9.10 +- 2.25 | **21.45 +- 5.77** | **21.70 +- 5.26** | 19.70 +- 5.09 |
+| enrichment over random | 1.00x | **2.36x** | **2.38x** | 2.16x |
+| queries to 5 targets | 83.6 | 49.0 | **44.6** | 48.7 |
+| acceleration factor, conditional | - | 1.94 +- 0.87 | **2.02 +- 0.85** | 1.85 +- 0.73 |
+| acceleration factor, censored | - | 2.03 | **2.19** | 1.96 |
 | seeds reaching 5 targets | 19/20 | 20/20 | 20/20 | 20/20 |
-| record against random, by seed | - | 14-1-5 | **19-1-0** | 19-0-1 |
+| record against random, by seed | - | **20-0-0** | **19-1-0** | 19-0-1 |
 
 **The threshold K = 5 was fixed before these results were read.** At a 6.14%
 target rate the random baseline needs about 163 queries to reach 10 targets,
@@ -238,23 +265,27 @@ seeds and tied in the twentieth, by 12.6 targets on average.
 method queried in that seed (3,137-3,217 of 3,678), so all four are measured
 on identical rows rather than on their own leftovers.
 
-| | band gap error at 150 queries |
-|---|---|
-| random | 1.361 +- 0.054 eV |
-| greedy | 1.454 +- 0.091 eV |
-| pt | 1.568 +- 0.095 eV |
-| pt_explore | 1.576 +- 0.084 eV |
+| | band gap error at 150 queries | worse than random in |
+|---|---|---|
+| random | 1.365 +- 0.054 eV | - |
+| greedy | 1.496 +- 0.060 eV | 17 of 20 seeds |
+| pt | 1.572 +- 0.088 eV | **20 of 20 seeds** |
+| pt_explore | 1.582 +- 0.084 eV | **20 of 20 seeds** |
 
-**No method's model gets worse.** All four improve from 1.750 eV at the tenth
-query. The loop that finds the most targets improves the least: pt ends
-**0.207 eV worse than random, in 20 of 20 seeds.**
+**No method's model gets worse.** All four improve from 1.752 eV at the tenth
+query. The loops that find the most targets improve the least: pt ends
+**0.207 eV worse than random**, greedy 0.131 eV worse.
 
-The cause is measurable in the queries themselves. Share of the 150 queries
-spent on metals, which are 16.2% of the pool and can never be targets:
+The cause is measurable in the queries themselves, and it orders the methods
+the same way. Share of the 150 queries spent on metals, which are 16.2% of the
+pool and can never be targets:
 
-| random | greedy | pt | pt_explore |
-|---|---|---|---|
-| 15.4% | 12.7% | **6.1%** | 6.2% |
+| | random | greedy | pt | pt_explore |
+|---|---|---|---|---|
+| queries on metals | 15.4% | 7.6% | **6.1%** | 6.2% |
+| band gap error | 1.365 | 1.496 | 1.572 | 1.582 |
+
+The fewer metals a method queries, the worse it predicts them.
 
 The target hunter stops sampling metals, so its training set stops containing
 them, so it predicts them badly. This is the known exploitation cost of a
@@ -280,24 +311,59 @@ labels are new, not that the compositions are promising.
 MP holds the same quantity for those, so the labels would not be new.
 
 **Protocol**, identical for every live candidate: the ideal cubic cell from
-ionic radii is the starting geometry, followed by a cell relaxation
-(`ISIF = 3`, `IBRION = 2`) and then a static calculation for the gap and its
-directness. The starting constant from `2(r_B + r_X)` is a few percent off --
-6.30 A for CsPbBr3 against 5.87 A measured -- which is why the cell is relaxed
-rather than used as given. Measured on the first candidates, the relaxation
-moved the lattice constant by -3.5% to +5.5%, in both directions.
+ionic radii is the starting geometry, then a cell relaxation (`ISIF = 3`,
+`IBRION = 2`, PBE, `ENCUT = 520`, `ISPIN = 1`, Gamma-centred mesh with
+`a x N >= 30 A`), run twice -- the second from the first run's CONTCAR, so the
+plane-wave basis is rebuilt for the relaxed cell. **The gap is read from the
+final electronic structure of that converged relaxation, not from a separate
+static run**: the files carry `NSW = 300` and `IBRION = 2`, and describing them
+as static calculations would misstate what was run. In the second relaxation
+the lattice constant moved by 0.00% and the residual pressure was 0.03-0.42
+kBar, so the cell was converged and the basis matches the final cell.
+
+The starting constant from `2(r_B + r_X)` is a few percent off, and in both
+directions: measured over the ten candidates it moved by **-5.84% to +11.67%**
+(KSnCl3 the largest). That is why the cell is relaxed rather than used as
+given.
 
 `ENCUT = 520 eV` is the Materials Project standard value, used here so the
 live calculations sit on the same energy scale as the frozen pool. It is not
-the result of a convergence test on these compositions.
+the result of a convergence test on these compositions. POTCARs follow the MP
+set: `Cs_sv`, `Rb_sv`, `K_sv`, `Sn_d` and the plain potentials for the rest.
 
-**Batching.** Four candidates per round, three rounds, 12 new labels. One
-query is one calculation either way; batching only changes how often the
-surrogate is refit, and it turns 12 round trips to the cluster into 3.
+`ISYM` is left at its default, so the cubic symmetry is held through the
+relaxation and only the lattice constant moves. Zero forces and a low residual
+pressure under that constraint say nothing about dynamical or thermodynamic
+stability, and no such claim is made.
 
-**`beta = 1` for the live rounds** (entry 7): it is the setting that found
-more targets over 20 frozen seeds, chosen on that measurement rather than
-left at the campaign's comparison value.
+**Batching.** All ten candidates were proposed in one batch. Splitting them
+into rounds would have refit the surrogate between batches, but ten labels
+cannot show a model improving, so the rounds would have been form without
+content. One batch means the selection is concentrated in one chemistry and
+there is no chance to correct that mid-way, which is reported as a limitation
+rather than as a design feature.
+
+**`beta = 1` for the live proposal** (entry 7): it is the setting that found
+more targets over 20 frozen seeds.
+
+**What the ten labels showed.** Predicted gaps 1.75-3.01 eV, measured gaps
+0.18-0.92 eV: **every one over-predicted**, MAE 1.868 eV, 0 targets, 1 of 10
+direct against a mean predicted `P(direct)` of 0.65. Of the ten, **none** had
+its measured gap within one predicted standard deviation and four within two.
+
+**Control.** The same protocol applied to CsCdCl3, which MP has as a 5-atom
+Pm-3m entry (mp-568544): our relaxed lattice constant 5.334 A against MP's
+5.264 A (+1.33%), our gap **1.701 eV against MP's 1.742 eV**, both indirect.
+One compound does not validate a protocol, but it rules out a gross setting
+error as the explanation for the 1.868 eV. A second control, CsSnI3, stopped
+before its first electronic step and is excluded.
+
+**What is not claimed.** Composition-only features, domain shift between MP
+ground states and hypothetical cubic prototypes, and the concentration of the
+batch in one chemistry are all plausible contributors to the live error; their
+separate shares were not measured. No claim is made about generalisation to
+the whole 160-candidate live pool, nor about live search efficiency against
+random, which has no control arm here.
 
 ---
 
@@ -331,6 +397,52 @@ It is also what makes entry 10's cost measurement meaningful: without metals
 in the pool there is nothing for the loop to stop sampling.
 
 ---
+
+## 13. Corrections made after external review
+
+Each of these was found by review of the code rather than by a failing test,
+and each is recorded here with what it changed.
+
+**The greedy acquisition had a sign error.** It scored
+`-|mu - centre| * p_direct`. The first factor is negative, so multiplying by
+the directness probability *raised* the score of a candidate the model
+believed was indirect: at 0.5 eV from the window centre, `p_direct = 0.1`
+scored -0.05 and beat `p_direct = 0.9` at -0.45. Over 20 seeds that arm
+picked direct gaps 25.9% of the time, below random choice at 27.0% and below
+the pool's own 26.4% -- it was being actively steered away from the thing it
+was supposed to look for.
+
+| | before the fix | after |
+|---|---|---|
+| targets at 150 | 11.3 +- 3.5 | **21.45 +- 5.77** |
+| enrichment | 1.24x | **2.36x** |
+| direct gaps among its picks | 25.9% | 40.6% |
+
+The claim this project previously made from that number -- that handling the
+uncertainty roughly doubles the targets found -- **does not survive the fix**
+(entry 7). The `pt` and `random` arms are independent runs and are unchanged.
+
+**The pool-feature alignment test compared row counts only.** Equal lengths do
+not show that row *i* of one file describes the same candidate as row *i* of
+the other. The feature matrix now carries the material id as its index and the
+test compares the ids in order.
+
+**The campaign was handed the answer key.** `run_campaign` accepted the true
+gaps to record a diagnostic error, read only after each pick. That cannot
+steer a choice, but it is a weaker guarantee than not passing them at all, and
+the same measurement already lives in `scripts/11_mae_common.py`, which refits
+from the recorded query order after the run. The campaign now receives `None`.
+
+**The query log was one file.** `scripts/05` deletes its log at the start of
+every run, and the ten DFT labels were in that file. A rerun would have
+destroyed the evidence behind the bonus. Frozen and live logs are now separate
+files and only the frozen one is rewritten.
+
+**"Everything is fit on the queried subset only" was too strong.** The missing
+descriptor values are filled with the median over the whole pool. The median is
+computed from descriptors, which are known for every candidate before any
+query, and never from a label, so no label crosses -- but the sentence is true
+of the surrogate and the scaler and not of that fill, and now says so.
 
 ## AI policy
 

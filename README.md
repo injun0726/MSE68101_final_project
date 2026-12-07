@@ -33,6 +33,14 @@ python scripts/11_mae_common.py    # prediction error on a common set, a few min
 python scripts/06_figures.py       # figures/
 ```
 
+Step 02 is the only one that touches the network. `data/pool_raw_ternary_halides.csv`
+is a snapshot of that pull; re-running 02 fetches a different snapshot and
+invalidates everything downstream, so do not run it to reproduce these numbers.
+
+Two query logs are kept, not one: `results/frozen_query_log.jsonl` is rewritten
+by every campaign run, and `results/live_query_log.jsonl` holds the ten DFT
+labels and is never touched by it.
+
 `data/` is committed, so **everything from step 03 onwards runs without an API
 key and without the network.** Step 02 is only there to show where the pool
 came from.
@@ -44,13 +52,20 @@ Four strategies, 20 seeds each, the same pool and the same 150-question budget:
 | strategy | targets found | vs random |
 |---|---|---|
 | **probability of target** | **21.7 +- 5.3** | **2.38x** |
+| **greedy (no uncertainty)** | **21.5 +- 5.8** | **2.36x** |
 | probability of target, widened | 19.7 +- 5.1 | 2.16x |
-| greedy (ignores uncertainty) | 11.3 +- 3.5 | 1.24x |
 | random | 9.1 +- 2.3 | 1.00x |
 
-Seed by seed, the best strategy beat random **19 times, tied once, lost
-never**, by 12.6 targets on average. To reach 5 targets it needed 45
-questions where random needed 84.
+Seed by seed, probability-of-target beat random **19 times, tied once, lost
+never**, and greedy beat it **20 times out of 20**. To reach 5 targets they
+needed 45 and 49 questions where random needed 84.
+
+**The uncertainty is not what makes this work.** Greedy uses only the mean
+prediction -- no uncertainty anywhere -- and matches the full method: seed by
+seed the two are **9 wins, 1 tie, 10 losses** apart, a difference of 0.25
+targets against a seed-to-seed spread of about 5.5. Widening the uncertainty
+(the "widened" row) does not help either. What does the work is the mean band
+gap prediction together with the directness classifier.
 
 Reproduce with `python scripts/05_campaign.py && python scripts/10_metrics.py`.
 Every question asked is recorded in `results/query_log.jsonl`.
@@ -61,18 +76,19 @@ A strategy that hunts targets stops learning about everything else. Measured
 on the candidates that **no** strategy ever asked about, so all four are
 scored on identical material:
 
-| strategy | band gap error after 150 questions |
-|---|---|
-| random | 1.36 eV |
-| greedy | 1.45 eV |
-| probability of target | 1.57 eV |
+| strategy | band gap error after 150 questions | questions spent on metals |
+|---|---|---|
+| random | 1.37 eV | 15.4% |
+| greedy | 1.50 eV | 7.6% |
+| probability of target | 1.57 eV | 6.1% |
 
 Every strategy's model gets better as it goes -- none of them gets worse. But
-the target hunter improves the least, and ends up **0.21 eV worse than random
-in 20 seeds out of 20.** The reason is visible in `figures/a8b`: random spends
-15.4% of its questions on metals (gap = 0), the target hunter only 6.1%, and
-metals are 16.2% of the pool. It never learns what a metal looks like, because
-a metal is never a target.
+the target hunters improve the least: probability-of-target ends **0.21 eV
+worse than random in 20 seeds out of 20**, greedy 0.13 eV worse in 17 of 20.
+The order follows the last column exactly. Metals are 16.2% of the pool and a
+metal is never a target, so a strategy that hunts targets stops sampling them
+and never learns what one looks like. `figures/a8b` shows the same thing as a
+distribution.
 
 So the loop buys targets and pays for them in general knowledge. Which is the
 right trade depends on what the calculations are for.
