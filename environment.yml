@@ -6,6 +6,13 @@
 # 0.085), which is enough to move a campaign.  numpy, scipy and scikit-learn
 # decide the forests and therefore every curve in results/.
 #
+# pymatgen ships as two packages.  The element data that src/features.py reads
+# lives in pymatgen-core, so that is the one whose version has to match; the
+# pymatgen wrapper is pinned alongside it.  `from pymatgen.core import
+# __version__` reports pymatgen-core's version, not pymatgen's, which is why
+# an earlier version of this file pinned pymatgen to a release that does not
+# exist on PyPI.
+#
 #   conda env create -f environment.yml
 #   conda activate advmi
 #
@@ -23,7 +30,8 @@ dependencies:
       - numpy==2.4.6
       - scipy==1.17.1
       - scikit-learn==1.9.1
-      - pymatgen==2026.10.31
+      - pymatgen==2026.10.24
+      - pymatgen-core==2026.10.31
       - pandas==2.3.3
       # figures only
       - matplotlib==3.11.2

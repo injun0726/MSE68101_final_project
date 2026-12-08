@@ -32,6 +32,9 @@ python scripts/14_cv.py            # how the model does in-distribution
 python scripts/06_figures.py       # figures/
 ```
 
+The script numbers are the order the scripts were written, not the order they
+are run: the block above is the run order.
+
 Two query logs are kept, not one: `results/frozen_query_log.jsonl` is rewritten
 by every campaign run, and `results/live_query_log.jsonl` holds the ten DFT
 labels and is never touched by it.
