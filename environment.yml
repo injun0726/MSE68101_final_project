@@ -1,3 +1,17 @@
+# The environment the committed results were produced in.
+#
+# Versions are pinned because they change the numbers.  Regenerating
+# data/features.csv under a different pymatgen gave different values in the
+# four electron_affinity columns (304 cells of 478,140, largest difference
+# 0.085), which is enough to move a campaign.  numpy, scipy and scikit-learn
+# decide the forests and therefore every curve in results/.
+#
+#   conda env create -f environment.yml
+#   conda activate advmi
+#
+# matminer was removed: the descriptors in src/features.py are built from
+# pymatgen element data directly and nothing imports it.
+
 name: advmi
 channels:
   - conda-forge
@@ -5,16 +19,17 @@ dependencies:
   - python=3.11
   - pip
   - pip:
-      - numpy
-      - pandas
-      - scipy
-      - scikit-learn
-      - matplotlib
+      # these decide the results
+      - numpy==2.4.6
+      - scipy==1.17.1
+      - scikit-learn==1.9.1
+      - pymatgen==2026.10.31
+      - pandas==2.3.3
+      # figures only
+      - matplotlib==3.11.2
+      # plumbing: config, tests, the API key file
       - pyyaml
       - pytest
-      - pymatgen
-      - mp-api
-      - matminer
       - python-dotenv
-      - jupyter
-      - ipykernel
+      # step 02 only, and step 02 is not rerun to reproduce these numbers
+      - mp-api
