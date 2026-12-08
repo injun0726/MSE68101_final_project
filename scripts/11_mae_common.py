@@ -3,8 +3,8 @@
 The diagnostic recorded during a run scores each method on its own unqueried
 remainder.  The methods do not query the same candidates, so those numbers
 come from different sets and cannot be compared directly.  This script fixes
-the set: within one seed, the common set is every candidate that none of the
-four methods queried inside the budget.  All four methods are then scored on
+the set: within one seed, the common set is every candidate that no method
+queried inside the budget.  All of them are then scored on
 identical rows, so a difference between the curves is a difference between
 the models and not between the sets.
 

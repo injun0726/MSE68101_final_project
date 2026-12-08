@@ -124,7 +124,7 @@ Uncertainty sampling found fewer targets than random *and* did not beat
 random on prediction error. It spends its budget on chemically unusual
 candidates that do not help elsewhere. The decision was taken on these
 numbers and was not re-measured after the pool rebuild; the current
-comparison of four methods is entry 10.
+comparison of five methods is entry 10.
 
 ---
 
@@ -318,7 +318,7 @@ seeds and tied in the twentieth, by 12.6 targets on average.
 ### The cost: prediction away from the target region
 
 `scripts/11_mae_common.py` scores every method on the candidates that **no**
-method queried in that seed (3,137-3,217 of 3,678), so all four are measured
+method queried in that seed (3,089-3,247 of 3,678), so all five are measured
 on identical rows rather than on their own leftovers.
 
 | | band gap error at 150 queries | worse than random in |
