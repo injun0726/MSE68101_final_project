@@ -212,9 +212,15 @@ done carefully to see it.** Measured over 20 seeds:
 | `pt` | yes | yes | 21.70 +- 5.26 | - |
 
 Against `greedy` the full acquisition is indistinguishable. Against `pt_flat`
-it wins **15 of 20 seeds by 3.20 targets, t = 2.76**. Reading only the first
-row would have given the wrong answer, because `greedy` changes two things at
-once and the two happen to cancel.
+it wins **15 of 20 seeds by 3.20 targets, t = 2.76**.
+
+`pt_flat` is the arm that supports a claim about the uncertainty, because it
+differs from `pt` in one thing. `greedy` differs in two, so its tie says only
+that a differently built acquisition reaches the same count -- **why the two
+end level was not measured**, and no cancellation between the two changes was
+demonstrated. What the pair of comparisons supports is narrow: *within this
+probability-shaped acquisition, using a per-candidate spread beats using one
+spread for all; a hard in-or-out rule does as well as either.*
 
 **What the spread is doing is sharpening, not exploring.** With one spread for
 all candidates -- the median, about 1.7 eV, against a window 1.33 eV wide --
@@ -234,9 +240,12 @@ window most often. `greedy`'s hard indicator is sharp on the gap always but
 carries no confidence weighting at all; at this budget those two differences
 roughly cancel, which is why it ties.
 
-So the uncertainty is not acting as an exploration dial -- widening it
-(`beta = 2`) is worse. It decides **how sharply the mean prediction is
-trusted, candidate by candidate**.
+The spread is not an explicit exploration bonus added to the score. It sets
+**the width of the predicted probability over the target window**, candidate
+by candidate, and so how sharply the mean prediction is trusted. Widening it
+uniformly (`beta = 2`) found fewer targets here; that is a result about this
+acquisition at this budget and not a general finding that exploration does not
+help.
 
 **On `beta`.** It is a **scaling factor on the predicted uncertainty**, not an
 exploration dial with a tuned setting. Enlarging the predicted uncertainty
@@ -323,16 +332,21 @@ on identical rows rather than on their own leftovers.
 query. The loops that find the most targets improve the least: pt ends
 **0.206 eV worse than random**, greedy 0.134 eV worse.
 
-The cause is measurable in the queries themselves, and it orders the methods
-the same way. Share of the 150 queries spent on metals, which are 16.2% of the
-pool and can never be targets:
+What the queries show. Share of the 150 spent on metals, which are 16.2% of
+the pool and can never be targets:
 
 | | random | greedy | pt_flat | pt | pt_explore |
 |---|---|---|---|---|---|
 | queries on metals | 15.4% | 7.6% | 6.3% | **6.1%** | 6.2% |
 | band gap error | 1.369 | 1.503 | 1.545 | 1.575 | 1.587 |
 
-The fewer metals a method queries, the worse it predicts them.
+Random queries metals twice as often as any model-driven arm and ends with the
+smallest error; the model-driven arms sit together at 6-8% and 1.50-1.59 eV.
+**The two columns are not in the same order** -- `pt` queries the fewest metals
+and is not the worst -- so this is not evidence that the missing metals cause
+the extra error. It is what sampling bias looks like: a target-directed search
+queries a narrower slice of the pool and its model of the rest improves less.
+Which part of that slice costs how much was not measured.
 
 The target hunter stops sampling metals, so its training set stops containing
 them, so it predicts them badly. This is the known exploitation cost of a
@@ -398,19 +412,29 @@ more targets over 20 frozen seeds.
 direct against a mean predicted `P(direct)` of 0.65. Of the ten, **none** had
 its measured gap within one predicted standard deviation and four within two.
 
-**Control.** The same protocol applied to CsCdCl3, which MP has as a 5-atom
+**Control.** The same protocol applied to CsCdCl3, which MP holds as a 5-atom
 Pm-3m entry (mp-568544): our relaxed lattice constant 5.334 A against MP's
 5.264 A (+1.33%), our gap **1.701 eV against MP's 1.742 eV**, both indirect.
-One compound does not validate a protocol, but it rules out a gross setting
-error as the explanation for the 1.868 eV. A second control, CsSnI3, stopped
-before its first electronic step and is excluded.
+**One compound does not establish the accuracy of the other ten**; it lowers
+the chance that a gross setting error explains the 1.868 eV, and that is all it
+does. A second control, CsSnI3, stopped before its first electronic step and is
+excluded.
 
-**What is not claimed.** Composition-only features, domain shift between MP
-ground states and hypothetical cubic prototypes, and the concentration of the
-batch in one chemistry are all plausible contributors to the live error; their
-separate shares were not measured. No claim is made about generalisation to
-the whole 160-candidate live pool, nor about live search efficiency against
-random, which has no control arm here.
+**What is not claimed.** Three things are plausible contributors to the live
+error and **none of them was measured**: composition-only descriptors carry no
+structural information; the MP entries the model learned from and an ideal
+cubic prototype are not the same structural population; and nine of the ten
+candidates share a B site from one group and the same halide, so their errors
+need not be independent.
+
+In particular the project did **not** compute a distorted structure for any of
+these compositions, so it has not shown what the stable phase is, nor which
+way tilting would move the gap. The tolerance factors (0.80-0.93) and the held
+cubic symmetry are facts about the input, not evidence about the ground state.
+
+No claim is made about generalisation to the whole 160-candidate live pool,
+nor about live search efficiency against random, which has no control arm
+here, nor about the stability or synthesisability of any of the ten.
 
 ---
 

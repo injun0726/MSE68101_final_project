@@ -16,30 +16,40 @@ The project asks whether a model that learns as it goes can beat that.
 
 ## Run it
 
+**No API key and no network are needed.** The pool and the descriptors are
+committed, so reproducing the result starts at the campaign.
+
 ```bash
 conda env create -f environment.yml      # creates the advmi environment
 conda activate advmi
 
-# Materials Project API key, needed only for step 02
-echo "MP_API_KEY=your_key_here" > .env
-
-python scripts/02_pool.py          # pull ternary halides from Materials Project
-python scripts/03_pool_final.py    # one row per composition
-python scripts/04_features.py      # descriptors
-python -m pytest -q                # the label-hiding and reproducibility checks
-python scripts/05_campaign.py      # 4 methods x 20 seeds, about 25 minutes
-python scripts/10_metrics.py       # the numbers the talk quotes
-python scripts/11_mae_common.py    # prediction error on a common set, a few minutes
+python -m pytest -q                # the label-hiding and alignment checks
+python scripts/05_campaign.py      # 5 methods x 20 seeds, about 30 minutes
+python scripts/10_metrics.py       # the numbers below
+python scripts/11_mae_common.py    # prediction error on a common set
+python scripts/13_live_replay.py   # the ten DFT labels, from the stored log
+python scripts/14_cv.py            # how the model does in-distribution
 python scripts/06_figures.py       # figures/
 ```
-
-Step 02 is the only one that touches the network. `data/pool_raw_ternary_halides.csv`
-is a snapshot of that pull; re-running 02 fetches a different snapshot and
-invalidates everything downstream, so do not run it to reproduce these numbers.
 
 Two query logs are kept, not one: `results/frozen_query_log.jsonl` is rewritten
 by every campaign run, and `results/live_query_log.jsonl` holds the ten DFT
 labels and is never touched by it.
+
+### Rebuilding the pool (not needed, and it changes the answer)
+
+```bash
+echo "MP_API_KEY=your_key_here" > .env    # step 02 only
+
+python scripts/02_pool.py          # pull ternary halides from Materials Project
+python scripts/03_pool_final.py    # one row per composition
+python scripts/04_features.py      # descriptors
+```
+
+`data/pool_raw_ternary_halides.csv` is a **snapshot** of one pull. Step 02
+fetches whatever the Materials Project holds on the day it runs, so re-running
+it gives a different pool and the numbers below no longer apply. The three
+steps are kept so the provenance of `data/` is visible, not so they are run.
 
 `data/` is committed, so **everything from step 03 onwards runs without an API
 key and without the network.** Step 02 is only there to show where the pool
@@ -72,9 +82,11 @@ happens everywhere, and the method ends up chasing direct gaps (44% of its
 questions, the most of any) while landing in the target window least often
 (31%, against 41% for the full method).
 
-Greedy ties the full method for a different reason: its hard in-or-out test is
-always sharp on the gap, but it never weights by confidence, and at this
-budget the two differences roughly cancel.
+Greedy is a different acquisition, not the same one with a part removed: its
+hard in-or-out test drops the graded distance as well as the uncertainty. It
+reaches the same count as the full method, which says the benefit of using the
+uncertainty depends on how the acquisition is built, not that it is worth
+nothing. Why the two end level was not measured.
 
 Reproduce with `python scripts/05_campaign.py && python scripts/10_metrics.py`.
 Every question asked is recorded in `results/query_log.jsonl`.
@@ -95,7 +107,10 @@ scored on identical material:
 Every strategy's model gets better as it goes -- none of them gets worse. But
 the target hunters improve the least: probability-of-target ends **0.21 eV
 worse than random in 20 seeds out of 20**, greedy 0.13 eV worse in 17 of 20.
-The order follows the last column exactly. Metals are 16.2% of the pool and a
+A strategy that hunts targets spends fewer questions on metals -- 16.2% of the
+pool, and never a target -- and its model of the rest of the pool improves
+less. That is what sampling bias looks like; the metals are not shown to be
+the cause of the extra error. Metals are 16.2% of the pool and a
 metal is never a target, so a strategy that hunts targets stops sampling them
 and never learns what one looks like. `figures/a8b` shows the same thing as a
 distribution.
@@ -138,10 +153,11 @@ and not used as given.
 
 ## What this does not show
 
-**It does not find emitters.** A direct gap in the visible range is a
-necessary condition for visible emission and nothing more -- it says nothing
-about whether a material actually emits, how brightly, or whether it survives
-being made. The target here is an electronic-structure filter, not a device.
+**It does not find emitters.** A direct gap in the visible range is an
+electronic-structure proxy for a candidate that could emit between bands --
+nothing more. It says nothing about whether a material emits, how brightly,
+whether it is stable, or whether it can be made. The live calculations
+constrain none of those either.
 
 **It cannot pick a colour.** One emission colour spans about 0.22 eV. The
 surrogate's error is 1.57 eV, and polymorphs of the same composition differ

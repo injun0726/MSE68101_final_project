@@ -68,7 +68,7 @@ def lattice_from_relax(round_no, formula):
     return np.nan
 
 
-filled, missing, failed = 0, [], []
+filled, missing, failed, unconverged = 0, [], [], []
 for row in todo.itertuples():
     path = find_vasprun(row.round, row.formula)
     if path is None:
@@ -81,6 +81,17 @@ for row in todo.itertuples():
         failed.append((row.formula, type(exc).__name__))
         continue
 
+    if not run.converged:
+        # A run that did not converge is a spent query but not a label.  It is
+        # recorded as an attempt so the budget still counts it, and the gap is
+        # left empty so nothing downstream treats it as a result.
+        unconverged.append(row.formula)
+        mask = (labels["round"] == row.round) & (labels.formula == row.formula)
+        labels.loc[mask, "converged"] = False
+        labels.loc[mask, "collected_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        print(f"  {row.formula:12s} NOT CONVERGED - recorded as a spent attempt, not a label")
+        continue
+
     mask = (labels["round"] == row.round) & (labels.formula == row.formula)
     labels.loc[mask, "gap"] = round(float(gap), 4)
     labels.loc[mask, "direct"] = bool(is_direct)
@@ -88,9 +99,8 @@ for row in todo.itertuples():
     labels.loc[mask, "converged"] = bool(run.converged)
     labels.loc[mask, "collected_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     filled += 1
-    flag = "" if run.converged else "   [NOT CONVERGED]"
     print(f"  {row.formula:12s} gap {gap:6.3f} eV  "
-          f"{'direct' if is_direct else 'indirect':8s}{flag}")
+          f"{'direct' if is_direct else 'indirect':8s}")
 
 labels.to_csv(labels_path, index=False)
 
@@ -105,6 +115,9 @@ with open(cfg["paths"]["live_query_log"], "a", encoding="utf-8") as handle:
         }) + "\n")
 
 print(f"\nfilled {filled} row(s)")
+if unconverged:
+    print("spent but not counted as labels (did not converge):",
+          ", ".join(unconverged))
 if missing:
     print("no vasprun.xml found for:", ", ".join(missing))
     print("expected at live_jobs/round_NN/<formula>/static/vasprun.xml")

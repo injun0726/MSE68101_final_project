@@ -83,10 +83,16 @@ else:
 
 # --- A8b: the cause.  Where the queries went --------------------------------
 fig, ax = plt.subplots(figsize=(6.2, 4.2))
-bins = np.linspace(0, 5, 51)
+# The bins must cover the whole pool.  An earlier version stopped at 5 eV,
+# which dropped 521 candidates (14.2% of the pool, the largest gap is 8.4 eV)
+# -- and dropped a different share from each method: 14.5% of what random
+# queried against 3.8% of what pt queried.  With density=True each curve is
+# then renormalised over a differently truncated support, so the comparison
+# the figure is making would be between distributions of different widths.
+bins = np.arange(0, np.ceil(pool.gap.max()) + 0.2, 0.2)
 ax.hist(pool.gap, bins=bins, density=True, color="0.8",
         label=f"pool (all {len(pool):,} candidates)")
-for method in ["random", "pt"]:
+for method in ["random", "greedy", "pt"]:
     ax.hist(curves[curves.method == method].gap, bins=bins, density=True,
             histtype="step", lw=1.8, color=COLOUR[method], label=LABEL[method])
 ax.axvspan(lo, hi, color="tab:green", alpha=0.10, lw=0)

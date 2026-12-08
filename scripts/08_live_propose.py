@@ -68,6 +68,17 @@ if len(unfilled):
     print("\nRun scripts/09_live_collect.py first, then try again.")
     sys.exit(0)
 
+# The live budget is 10% of the live pool, and attempts count against it
+# whether or not they produced a label.
+budget = max(1, int(round(0.1 * len(live))))
+spent = len(labels)
+if spent + args.model + args.random > budget:
+    room = budget - spent
+    sys.exit(f"live budget is {budget} and {spent} have been spent; "
+             f"asking for {args.model + args.random} more would exceed it "
+             f"(room for {max(0, room)})")
+print(f"live budget {budget}, spent {spent}, proposing {args.model + args.random}")
+
 round_no = int(labels["round"].max()) + 1 if len(labels) else 1
 already = set(labels.formula)
 free = live[~live.formula.isin(already)].reset_index(drop=True)
