@@ -202,19 +202,41 @@ than on searching. Choosing a value after seeing which one won would also sit
 badly beside the rule in entry 10 that the metrics were fixed before the
 results were read.
 
-**The uncertainty term is not doing the work.** Measured over 20 seeds:
+**The per-candidate spread does carry information, and the ablation has to be
+done carefully to see it.** Measured over 20 seeds:
 
-| | targets at 150 | paired against random |
+| arm | graded distance | per-candidate sd | targets at 150 | paired vs `pt` |
+|---|---|---|---|---|
+| `greedy` | no | no | 21.45 +- 5.77 | 9-1-10, t = 0.17 |
+| `pt_flat` | yes | no | **18.50 +- 2.52** | **4-1-15, t = -2.76** |
+| `pt` | yes | yes | 21.70 +- 5.26 | - |
+
+Against `greedy` the full acquisition is indistinguishable. Against `pt_flat`
+it wins **15 of 20 seeds by 3.20 targets, t = 2.76**. Reading only the first
+row would have given the wrong answer, because `greedy` changes two things at
+once and the two happen to cancel.
+
+**What the spread is doing is sharpening, not exploring.** With one spread for
+all candidates -- the median, about 1.7 eV, against a window 1.33 eV wide --
+`P(window)` is nearly flat in `mu`, so the ranking falls to `P(direct)`. That
+is visible in what each arm queried:
+
+| | inside the window | direct gap |
 |---|---|---|
-| pt (beta = 1) | 21.70 +- 5.26 | 19-1-0, t = 8.34 |
-| greedy (no uncertainty) | 21.45 +- 5.77 | **20-0-0, t = 9.06** |
-| pt_explore (beta = 2) | 19.70 +- 5.09 | 19-0-1 |
+| `pt_flat` | 31.1% | **44.2%** |
+| `greedy` | 35.0% | 40.6% |
+| `pt` | **40.8%** | 39.1% |
 
-Seed by seed, `pt` against `greedy` is **9 wins, 1 tie, 10 losses**, a mean
-difference of **+0.25 targets with t = 0.17**. The two are indistinguishable.
-What produces the enrichment is the mean band gap prediction together with the
-directness classifier; converting the tree spread into a window probability
-adds nothing that this measurement can detect.
+`pt_flat` chases directness and lands in the window least often of the three.
+`pt` keeps the per-candidate spread, so the window term is a sharp test where
+the model is confident and goes flat where it is not, and it lands inside the
+window most often. `greedy`'s hard indicator is sharp on the gap always but
+carries no confidence weighting at all; at this budget those two differences
+roughly cancel, which is why it ties.
+
+So the uncertainty is not acting as an exploration dial -- widening it
+(`beta = 2`) is worse. It decides **how sharply the mean prediction is
+trusted, candidate by candidate**.
 
 **On `beta`.** It is a **scaling factor on the predicted uncertainty**, not an
 exploration dial with a tuned setting. Enlarging the predicted uncertainty
@@ -257,15 +279,15 @@ not change the curves within their seed-to-seed spread.
 `results/curves.csv`. The random baseline uses the same pool, the same budget
 and the same 20 seeds, so the seed is the only shared source of variation.
 
-| metric | random | greedy | pt | pt_explore |
-|---|---|---|---|---|
-| targets found at 150 | 9.10 +- 2.25 | **21.45 +- 5.77** | **21.70 +- 5.26** | 19.70 +- 5.09 |
-| enrichment over random | 1.00x | **2.36x** | **2.38x** | 2.16x |
-| queries to 5 targets | 83.6 | 49.0 | **44.6** | 48.7 |
-| acceleration factor, conditional | - | 1.94 +- 0.87 | **2.02 +- 0.85** | 1.85 +- 0.73 |
-| acceleration factor, censored | - | 2.03 | **2.19** | 1.96 |
-| seeds reaching 5 targets | 19/20 | 20/20 | 20/20 | 20/20 |
-| record against random, by seed | - | **20-0-0** | **19-1-0** | 19-0-1 |
+| metric | random | greedy | pt_flat | pt | pt_explore |
+|---|---|---|---|---|---|
+| targets found at 150 | 9.10 +- 2.25 | 21.45 +- 5.77 | 18.50 +- 2.52 | **21.70 +- 5.26** | 19.70 +- 5.09 |
+| enrichment over random | 1.00x | 2.36x | 2.03x | **2.38x** | 2.16x |
+| queries to 5 targets | 83.6 | 49.0 | 52.9 | **44.6** | 48.7 |
+| acceleration factor, conditional | - | 1.94 +- 0.87 | 1.72 +- 0.58 | **2.02 +- 0.85** | 1.85 +- 0.73 |
+| acceleration factor, censored | - | 2.03 | 1.81 | **2.19** | 1.96 |
+| seeds reaching 5 targets | 19/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| record against random, by seed | - | **20-0-0** | 19-0-1 | **19-1-0** | 19-0-1 |
 
 **The threshold K = 5 was fixed before these results were read.** At a 6.14%
 target rate the random baseline needs about 163 queries to reach 10 targets,
@@ -291,23 +313,24 @@ on identical rows rather than on their own leftovers.
 
 | | band gap error at 150 queries | worse than random in |
 |---|---|---|
-| random | 1.365 +- 0.054 eV | - |
-| greedy | 1.496 +- 0.060 eV | 17 of 20 seeds |
-| pt | 1.572 +- 0.088 eV | **20 of 20 seeds** |
-| pt_explore | 1.582 +- 0.084 eV | **20 of 20 seeds** |
+| random | 1.369 +- 0.055 eV | - |
+| greedy | 1.503 +- 0.061 eV | 17 of 20 seeds |
+| pt_flat | 1.545 +- 0.089 eV | **20 of 20 seeds** |
+| pt | 1.575 +- 0.088 eV | **20 of 20 seeds** |
+| pt_explore | 1.587 +- 0.083 eV | **20 of 20 seeds** |
 
-**No method's model gets worse.** All four improve from 1.752 eV at the tenth
+**No method's model gets worse.** All five improve from 1.75 eV at the tenth
 query. The loops that find the most targets improve the least: pt ends
-**0.207 eV worse than random**, greedy 0.131 eV worse.
+**0.206 eV worse than random**, greedy 0.134 eV worse.
 
 The cause is measurable in the queries themselves, and it orders the methods
 the same way. Share of the 150 queries spent on metals, which are 16.2% of the
 pool and can never be targets:
 
-| | random | greedy | pt | pt_explore |
-|---|---|---|---|---|
-| queries on metals | 15.4% | 7.6% | **6.1%** | 6.2% |
-| band gap error | 1.365 | 1.496 | 1.572 | 1.582 |
+| | random | greedy | pt_flat | pt | pt_explore |
+|---|---|---|---|---|---|
+| queries on metals | 15.4% | 7.6% | 6.3% | **6.1%** | 6.2% |
+| band gap error | 1.369 | 1.503 | 1.545 | 1.575 | 1.587 |
 
 The fewer metals a method queries, the worse it predicts them.
 

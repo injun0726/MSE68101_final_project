@@ -52,20 +52,29 @@ Four strategies, 20 seeds each, the same pool and the same 150-question budget:
 | strategy | targets found | vs random |
 |---|---|---|
 | **probability of target** | **21.7 +- 5.3** | **2.38x** |
-| **greedy (no uncertainty)** | **21.5 +- 5.8** | **2.36x** |
+| greedy (hard window test, no uncertainty) | 21.5 +- 5.8 | 2.36x |
 | probability of target, widened | 19.7 +- 5.1 | 2.16x |
+| probability of target, one spread for all | 18.5 +- 2.5 | 2.03x |
 | random | 9.1 +- 2.3 | 1.00x |
 
 Seed by seed, probability-of-target beat random **19 times, tied once, lost
 never**, and greedy beat it **20 times out of 20**. To reach 5 targets they
 needed 45 and 49 questions where random needed 84.
 
-**The uncertainty is not what makes this work.** Greedy uses only the mean
-prediction -- no uncertainty anywhere -- and matches the full method: seed by
-seed the two are **9 wins, 1 tie, 10 losses** apart, a difference of 0.25
-targets against a seed-to-seed spread of about 5.5. Widening the uncertainty
-(the "widened" row) does not help either. What does the work is the mean band
-gap prediction together with the directness classifier.
+**What the uncertainty is for.** Give every candidate the same uncertainty
+instead of its own -- the last model row -- and the method loses 3.2 targets,
+**15 seeds to 4**. So the per-candidate uncertainty matters. But it is not
+buying exploration: widening it does not help either. It decides *how sharply
+the mean prediction is trusted*. Where the model is confident the window term
+is a sharp test on the mean; where it is unsure the term flattens and the
+directness classifier takes over. With one spread for all, that flattening
+happens everywhere, and the method ends up chasing direct gaps (44% of its
+questions, the most of any) while landing in the target window least often
+(31%, against 41% for the full method).
+
+Greedy ties the full method for a different reason: its hard in-or-out test is
+always sharp on the gap, but it never weights by confidence, and at this
+budget the two differences roughly cancel.
 
 Reproduce with `python scripts/05_campaign.py && python scripts/10_metrics.py`.
 Every question asked is recorded in `results/query_log.jsonl`.
@@ -80,7 +89,8 @@ scored on identical material:
 |---|---|---|
 | random | 1.37 eV | 15.4% |
 | greedy | 1.50 eV | 7.6% |
-| probability of target | 1.57 eV | 6.1% |
+| one spread for all | 1.55 eV | 6.3% |
+| probability of target | 1.58 eV | 6.1% |
 
 Every strategy's model gets better as it goes -- none of them gets worse. But
 the target hunters improve the least: probability-of-target ends **0.21 eV
