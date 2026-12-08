@@ -60,7 +60,7 @@ came from.
 
 ## The answer
 
-Four strategies, 20 seeds each, the same pool and the same 150-question budget:
+Five strategies, 20 seeds each, the same pool and the same 150-question budget:
 
 | strategy | targets found | vs random |
 |---|---|---|
@@ -76,14 +76,17 @@ needed 45 and 49 questions where random needed 84.
 
 **What the uncertainty is for.** Give every candidate the same uncertainty
 instead of its own -- the last model row -- and the method loses 3.2 targets,
-**15 seeds to 4**. So the per-candidate uncertainty matters. But it is not
-buying exploration: widening it does not help either. It decides *how sharply
-the mean prediction is trusted*. Where the model is confident the window term
-is a sharp test on the mean; where it is unsure the term flattens and the
-directness classifier takes over. With one spread for all, that flattening
-happens everywhere, and the method ends up chasing direct gaps (44% of its
-questions, the most of any) while landing in the target window least often
-(31%, against 41% for the full method).
+**15 seeds to 4**. Within this probability-shaped acquisition, the
+per-candidate uncertainty raises the count. It is not an exploration bonus
+added to the score: widening it uniformly does not help either. What it sets
+is the width of the predicted probability over the target window, candidate by
+candidate.
+
+With one spread for all, the two factors shift in weight: that arm asked the
+largest share of its questions about direct gaps (44%, the most of any) and the
+smallest about candidates inside the window (31%, against 41% for the full
+method). That is consistent with the directness term carrying more of the
+ranking, though the ranking was not decomposed to show it.
 
 Greedy is a different acquisition, not the same one with a part removed: its
 hard in-or-out test drops the graded distance as well as the uncertainty. It
@@ -92,12 +95,14 @@ uncertainty depends on how the acquisition is built, not that it is worth
 nothing. Why the two end level was not measured.
 
 Reproduce with `python scripts/05_campaign.py && python scripts/10_metrics.py`.
-Every question asked is recorded in `results/query_log.jsonl`.
+Every question asked is recorded in `results/frozen_query_log.jsonl`. The
+campaign seeds live in `config.yaml`; the cross-validation seed is fixed in
+`scripts/14_cv.py`.
 
 ## The catch
 
 A strategy that hunts targets stops learning about everything else. Measured
-on the candidates that **no** strategy ever asked about, so all four are
+on the candidates that **no** strategy ever asked about, so all five are
 scored on identical material:
 
 | strategy | band gap error after 150 questions | questions spent on metals |
@@ -106,6 +111,7 @@ scored on identical material:
 | greedy | 1.50 eV | 7.6% |
 | one spread for all | 1.55 eV | 6.3% |
 | probability of target | 1.58 eV | 6.1% |
+| probability of target, widened | 1.59 eV | 6.2% |
 
 Every strategy's model gets better as it goes -- none of them gets worse. But
 the target hunters improve the least: probability-of-target ends **0.21 eV
@@ -138,21 +144,38 @@ Everything above uses labels the Materials Project already holds. The live
 part produces labels that **do not exist anywhere**: cubic ABX3 halide
 compositions MP has no entry for, calculated here with VASP.
 
+**To reproduce what was done, read the stored log -- do not propose again:**
+
 ```bash
-python scripts/07_live_pool.py                       # once: 160 candidates absent from MP
-python scripts/08_live_propose.py --model 4 --random 0
+python scripts/13_live_replay.py     # the ten labels and every number from them
+```
+
+The ten candidates were chosen once, in a single batch, and calculated. Running
+`08_live_propose.py` again would select *new* compositions and write new
+POSCARs; it does not reproduce anything. The commands that produced the ten are
+kept here for provenance:
+
+```bash
+python scripts/07_live_pool.py                       # once: the live pool
+python scripts/08_live_propose.py --model 10 --random 0
 ```
 
 The proposal script writes a `POSCAR` per candidate into
-`live_jobs/round_NN/<formula>/`, and records the gap it **predicts** for each
-one before the calculation exists. Run the calculations, run
-`scripts/09_live_collect.py`, then propose the next round. It refuses a new
-round while an earlier one is unanswered.
+`live_jobs/round_NN/<formula>/` and records the gap it **predicts** for each one
+before the calculation exists. It refuses a new round while an earlier one is
+unanswered, and refuses one that would take the live budget past 10% of the
+live pool.
+
+The live pool is every charge-balanced cubic ABX3 halide **not found in the
+Materials Project snapshot this project used** -- not a claim that no such
+entry exists anywhere.
 
 Protocol, identical for every candidate: relax the cell from the supplied
-POSCAR, then a static calculation for the gap. The starting lattice constant
-comes from ionic radii and is a few percent off, which is why it is relaxed
-and not used as given.
+POSCAR, twice, the second run from the first run's CONTCAR. **The gap is read
+from the final electronic structure of that converged relaxation, not from a
+separate static run.** The starting lattice constant comes from ionic radii and
+is off by -5.8% to +11.7%, which is why the cell is relaxed and not used as
+given.
 
 ## What this does not show
 
@@ -161,6 +184,10 @@ electronic-structure proxy for a candidate that could emit between bands --
 nothing more. It says nothing about whether a material emits, how brightly,
 whether it is stable, or whether it can be made. The live calculations
 constrain none of those either.
+
+**It does not say anything about the structures.** The live cells are held
+cubic, so no distorted phase was computed: the project has not shown what the
+stable phase of any of those ten compositions is.
 
 **It cannot pick a colour.** One emission colour spans about 0.22 eV. The
 surrogate's error is 1.57 eV, and polymorphs of the same composition differ

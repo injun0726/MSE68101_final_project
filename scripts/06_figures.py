@@ -141,7 +141,10 @@ print(final.groupby("method").n_found.agg(["mean", "std"]).round(2).to_string())
 print("\nqueries to the first target:")
 print(final.groupby("method").first_hit.agg(["mean", "std"]).round(1).to_string())
 base = final[final.method == "random"].n_found.mean()
-print("\nacceleration over random (targets found):")
+# Targets found at the same budget, divided by random: that is the
+# enrichment factor.  The acceleration factor is a ratio of queries to a
+# fixed target count and is reported by scripts/10_metrics.py.
+print("\nenrichment over random (targets found at the same budget):")
 for method in cfg["campaign"]["methods"]:
     print(f"  {method:11s} {final[final.method == method].n_found.mean() / base:.2f}x")
 print(f"\npolymorph spread: mean {spread.mean():.3f} eV, median {spread.median():.3f},"

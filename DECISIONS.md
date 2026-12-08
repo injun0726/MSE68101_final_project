@@ -233,12 +233,13 @@ is visible in what each arm queried:
 | `greedy` | 35.0% | 40.6% |
 | `pt` | **40.8%** | 39.1% |
 
-`pt_flat` chases directness and lands in the window least often of the three.
-`pt` keeps the per-candidate spread, so the window term is a sharp test where
-the model is confident and goes flat where it is not, and it lands inside the
-window most often. `greedy`'s hard indicator is sharp on the gap always but
-carries no confidence weighting at all; at this budget those two differences
-roughly cancel, which is why it ties.
+`pt_flat` asked the largest share of its questions about direct gaps and the
+smallest about candidates inside the window. That is consistent with the
+directness term carrying more of the ranking once the window probability stops
+varying from candidate to candidate, **though the ranking was not decomposed
+to show it**. `pt`, which keeps the per-candidate spread, landed inside the
+window most often. `greedy` reaches the same count as `pt` by a different
+route; why the two end level was not measured.
 
 The spread is not an explicit exploration bonus added to the score. It sets
 **the width of the predicted probability over the target window**, candidate
