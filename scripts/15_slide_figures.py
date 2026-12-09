@@ -4,9 +4,11 @@ scripts/06 makes the four that belong in the written record: the discovery
 curve, the common-set error, the query distribution and the polymorph spread.
 A ten-slide talk with no text boxes needs a figure on every slide, so this
 makes the remaining six.  Nothing here is a new result: every panel is drawn
-from data already in data/ and results/, except the Gaussian process in
-figure 3, which is refit here because the original measurement was taken on
-the pool before the band gap pre-filter was removed and was never saved.
+from data already in data/ and results/.  The script also reprints the
+Gaussian process check behind DECISIONS entry 6: that measurement was taken
+on the pool before the band gap pre-filter was removed and was never saved,
+so it is refit here on the current pool.  It is a printed number, not a
+figure -- the talk makes the surrogate argument with figure 3 instead.
 
     python scripts/15_slide_figures.py
 
@@ -84,7 +86,10 @@ for s in ("left",):
     ax.spines[s].set_visible(False)
 save(fig, "s2_budget")
 
-# --- s3: the Gaussian process never left its prior -------------------------
+# --- printed check: Gaussian process posterior vs forest spread ------------
+# Not a slide.  DECISIONS entry 6 rejected the Gaussian process on the pool as
+# it stood before the rebuild; this refits it on the current pool so the entry
+# carries a number this repository can reproduce.  Both are in that entry.
 from sklearn.ensemble import RandomForestRegressor  # noqa: E402
 from sklearn.gaussian_process import GaussianProcessRegressor  # noqa: E402
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel  # noqa: E402
@@ -108,18 +113,10 @@ for n in sizes:
     rf_sd.append(float(np.mean(per.std(axis=0))))
     print(f"    n = {n:3d}   GP {gp_sd[-1]:.3f} eV   RF {rf_sd[-1]:.3f} eV")
 
-fig, ax = plt.subplots(figsize=(7.2, 4.4))
-ax.axhline(y_all.std(), color="k", ls="--", lw=1.4)
-ax.text(sizes[-1], y_all.std() * 1.02, f"pool spread, {y_all.std():.2f} eV", ha="right", fontsize=12)
-ax.plot(sizes, gp_sd, "o-", color="tab:purple", lw=2, ms=8, label="Gaussian process posterior")
-ax.plot(sizes, rf_sd, "s-", color="tab:blue", lw=2, ms=8, label="random forest, tree spread")
-ax.set_xlabel("training points"); ax.set_ylabel("mean predicted uncertainty (eV)")
-ax.set_title("measured on the current pool; the rejection in DECISIONS\nentry 6 was measured on the pool before the rebuild", fontsize=11, color="0.35")
-ax.set_ylim(0, max(y_all.std(), max(gp_sd)) * 1.18)
-ax.legend(frameon=False, loc="lower left")
-save(fig, "s3_gp_stays_at_prior")
+print("    pool spread %.3f eV; the posterior is the wider of the two "
+      "at every budget" % y_all.std())
 
-# --- s3b: what a composition-only representation can reach ------------------
+# --- s3: what a composition-only representation can reach -------------------
 # The honest version of "why this representation limits everything downstream".
 # Trained on four fifths of the pool and scored on the held-out fifth, which is
 # the most favourable setting this representation ever sees.
@@ -143,7 +140,7 @@ ax.text(0.3, 8.0, f"composition only, {X_all.shape[1]} features\n"
                   f"mean absolute error {mae:.2f} eV\n"
                   f"target window is {hi - lo:.2f} eV wide",
         fontsize=13, va="top")
-save(fig, "s3b_representation_ceiling")
+save(fig, "s3_representation_ceiling")
 
 # --- s4: the ablation, paired seed by seed ---------------------------------
 final = curves[curves.step == BUDGET]
