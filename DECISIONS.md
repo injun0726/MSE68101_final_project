@@ -157,6 +157,22 @@ under the kernel, so the posterior stays near the prior and the acquisition
 degenerates towards random choice. The numbers above are the grounds for
 rejecting the GP; the explanation is offered as the likely mechanism.
 
+**Re-measured on the current pool** for the talk (`scripts/15_slide_figures.py`),
+because the numbers above were never saved and the pool has since changed:
+
+| training points | GP posterior | random forest tree spread |
+|---|---|---|
+| 50 | 2.03 eV | 1.65 eV |
+| 150 | 1.84 eV | 1.69 eV |
+| 400 | 1.54 eV | 1.38 eV |
+
+against a pool band gap spread of 2.11 eV. **This is a weaker statement than
+the one above**: on the current pool the GP posterior does contract, from 96%
+of the pool spread at 50 points to 73% at 400. What survives is that it sits
+above the forest's at every training size. The decision to use a forest was
+taken on the pre-rebuild measurement and was not revisited; the talk does not
+claim the posterior never moved.
+
 ---
 
 ## 7. Acquisition: probability that the candidate is a target
