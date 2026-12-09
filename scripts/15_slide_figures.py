@@ -189,6 +189,14 @@ for lab in ax.get_xticklabels():
 save(fig, "s5_starts_and_metric")
 
 # --- s9: the live round, prediction against measurement ---------------------
+import re  # noqa: E402
+
+
+def _sub(f):
+    """CsCdCl3 -> CsCdCl$_3$, so the point labels match the legend."""
+    return re.sub(r"(\d+)", r"$_{\1}$", str(f))
+
+
 live = pd.read_csv("data/live_labels.csv").dropna(subset=["gap"])
 fig, ax = plt.subplots(figsize=(7.2, 5.6))
 lim = (0, 3.4)
@@ -202,19 +210,24 @@ ax.errorbar(live.pred_gap, live.gap, xerr=live.pred_sd, fmt="o", ms=10,
             label="ten new compositions")
 ax.plot([1.742], [1.701], "D", ms=12, color="tab:blue", label="CsCdCl$_3$ control, already in MP")
 # Labelling all ten is unreadable at projector size; the two extremes carry it.
+# Both get a leader line: the measured gaps fall in two tight bands, so a label
+# set beside its own point lands on a neighbour's error bar.
 lowest = live.loc[live.gap.idxmin()]
 direct = live[live.direct.astype(str).str.lower() == "true"]
-ax.annotate(lowest.formula, (lowest.pred_gap, lowest.gap), textcoords="offset points",
-            xytext=(-14, 10), fontsize=11.5, color="0.3", ha="right")
+ax.annotate(_sub(lowest.formula), xy=(lowest.pred_gap, lowest.gap), xytext=(1.05, 0.60),
+            arrowprops=dict(arrowstyle="->", lw=1.1, color="0.45"),
+            fontsize=11.5, color="0.3", ha="right", va="center")
 if len(direct):
     d = direct.iloc[0]
-    ax.annotate(f"{d.formula}, the only direct gap", (d.pred_gap, d.gap),
-                textcoords="offset points", xytext=(-6, 16), fontsize=11.5, color="0.3", ha="right")
+    ax.annotate(f"{_sub(d.formula)}, the only direct gap", xy=(d.pred_gap, d.gap),
+                xytext=(2.95, 1.30), arrowprops=dict(arrowstyle="->", lw=1.1, color="0.45"),
+                fontsize=11.5, color="0.3", ha="right", va="center")
 err = live.gap - live.pred_gap
 ax.text(0.08, 1.52, f"all ten over-predicted\nmean error {err.abs().mean():.2f} eV\ntargets found: 0 of 10",
         fontsize=12.5, va="top")
-ax.annotate("control reproduces MP\nto 0.041 eV", xy=(1.742, 1.701), xytext=(0.75, 2.75),
-            arrowprops=dict(arrowstyle="->", lw=1.3), fontsize=12)
+# Below the legend and left of the 1:1 line, which both sit in the upper left.
+ax.annotate("control reproduces MP\nto 0.041 eV", xy=(1.742, 1.701), xytext=(0.85, 2.05),
+            arrowprops=dict(arrowstyle="->", lw=1.3), fontsize=12, ha="left", va="center")
 ax.set_xlim(lim); ax.set_ylim(lim)
 ax.set_xlabel("predicted band gap, recorded before the calculation (eV)")
 ax.set_ylabel("calculated band gap (eV)")
