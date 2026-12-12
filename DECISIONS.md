@@ -556,7 +556,11 @@ for all.
 | all 3,678, single model | **1.201 eV** |
 
 **More labels help.** The full-pool model is better by 0.200 eV, and only 3 of
-20 campaign seeds beat it, sign test p = 0.003. Compound by compound it is
+20 campaign seeds beat it, sign test p = 0.003. That test treats the single
+reference as exact, so `scripts/19_reference_stability.py` refits it on the
+same labels with nothing changed but the forest's seed: the reference moves by
+a small fraction of the difference being claimed, which is what makes the
+comparison readable at all. Compound by compound it is
 closer on 7 of 10, which at n = 10 is p = 0.34 and suggestive rather than
 decided.
 

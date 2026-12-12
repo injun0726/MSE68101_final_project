@@ -29,7 +29,8 @@ python scripts/10_metrics.py       # the numbers below
 python scripts/11_mae_common.py    # prediction error on a common set
 python scripts/13_live_replay.py   # the ten DFT labels, from the stored log
 python scripts/14_cv.py            # how the model does in-distribution
-python scripts/18_eval_compare.py     # model size, on a random ten
+python scripts/18_eval_compare.py  # model size, on a random ten
+python scripts/19_reference_stability.py   # how far the reference moves on its own
 python scripts/06_figures.py       # figures/
 ```
 
@@ -37,7 +38,7 @@ The script numbers are the order the scripts were written, not the order they
 are run: the block above is the run order.
 
 Two query logs are kept, not one: `results/frozen_query_log.jsonl` is rewritten
-by every campaign run, and `results/live_query_log.jsonl` holds the ten DFT
+by every campaign run, and `results/live_query_log.jsonl` holds the nineteen DFT
 labels and is never touched by it.
 
 ### Rebuilding the pool (not needed, and it changes the answer)
@@ -73,11 +74,13 @@ Five strategies, 20 seeds each, the same pool and the same 150-question budget:
 
 Seed by seed, probability-of-target beat random **19 times, tied once, lost
 never**, and greedy beat it **20 times out of 20**. To reach 5 targets they
-needed 45 and 49 questions where random needed 84.
+needed 45 and 49 questions where random needed 84 -- averaged over the runs
+that got there, since one random seed never reached five. `DECISIONS.md`
+entry 10 reports the censored version as well.
 
 **What the uncertainty is for.** Give every candidate the same uncertainty
 instead of its own -- the last model row -- and the method loses 3.2 targets,
-**15 seeds to 4**. Within this probability-shaped acquisition, the
+**15 seeds to 4, level once**. Within this probability-shaped acquisition, the
 per-candidate uncertainty raises the count. It is not an exploration bonus
 added to the score: widening it uniformly does not help either. What it sets
 is the width of the predicted probability over the target window, candidate by
@@ -114,15 +117,15 @@ scored on identical material:
 | probability of target | 1.58 eV | 6.1% |
 | probability of target, widened | 1.59 eV | 6.2% |
 
-Every strategy's model gets better as it goes -- none of them gets worse. But
-the target hunters improve the least: probability-of-target ends **0.21 eV
+Averaged over seeds every strategy's model gets better as it goes; none of
+the five ends worse than it started, though probability-of-target does in 2
+seeds of 20 and one-spread-for-all in 1. The target hunters improve the
+least: probability-of-target ends **0.21 eV
 worse than random in 20 seeds out of 20**, greedy 0.13 eV worse in 17 of 20.
-A strategy that hunts targets spends fewer questions on metals -- 16.2% of the
-pool, and never a target -- and its model of the rest of the pool improves
-less. That is what sampling bias looks like; the metals are not shown to be
-the cause of the extra error. Metals are 16.2% of the pool and a
-metal is never a target, so a strategy that hunts targets stops sampling them
-and never learns what one looks like. `figures/a8b` shows the same thing as a
+Metals are 16.2% of the pool and a metal is never a target, so a strategy
+that hunts targets stops sampling them and never learns what one looks like.
+That is what sampling bias looks like; the metals are not shown to be the
+cause of the extra error. `figures/a8b` shows the same thing as a
 distribution.
 
 So the loop buys targets and pays for them in general knowledge. Which is the
@@ -171,6 +174,14 @@ The live pool is every charge-balanced cubic ABX3 halide **not found in the
 Materials Project snapshot this project used** -- not a claim that no such
 entry exists anywhere.
 
+**Nine further labels, for evaluation only.** `scripts/17_eval_propose.py`
+drew ten live candidates at random and froze every model's prediction over the
+whole live pool before any of them existed; nine of the ten had no label and
+were calculated. They carry `eval` in `data/live_labels.csv`, nothing is
+trained on them and they select nothing, and `scripts/13_live_replay.py`
+leaves them out, so no number above moves. `DECISIONS.md` entry 14 says what
+they are for and how their settings differ.
+
 Protocol, identical for every candidate: relax the cell from the supplied
 POSCAR, twice, the second run from the first run's CONTCAR. **The gap is read
 from the final electronic structure of that converged relaxation, not from a
@@ -188,7 +199,7 @@ constrain none of those either.
 
 **It does not say anything about the structures.** The live cells are held
 cubic, so no distorted phase was computed: the project has not shown what the
-stable phase of any of those ten compositions is.
+stable phase of any of those nineteen compositions is.
 
 **It cannot pick a colour.** One emission colour spans about 0.22 eV. The
 surrogate's error is 1.57 eV, and polymorphs of the same composition differ
