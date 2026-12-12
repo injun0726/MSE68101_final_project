@@ -32,15 +32,24 @@ for p in (log_path, labels_path):
         sys.exit(f"{p} not found")
 
 log = [json.loads(line) for line in log_path.open(encoding="utf-8")]
-labels = pd.read_csv(labels_path)
-# Evaluation labels (scripts/17) are not search results: entry 14.
-labels = labels[labels.get("pick", "") != "eval"]
+all_labels = pd.read_csv(labels_path)
+# The oracle logs every candidate it is asked for, so once scripts/17 has run
+# the log also holds the evaluation labels of entry 14. Those belong to
+# scripts/18. Split the log the same way rather than comparing it whole.
+is_eval = all_labels.get("pick", pd.Series("", index=all_labels.index)) == "eval"
+labels = all_labels[~is_eval]
+eval_formulas = set(all_labels[is_eval].formula)
 done = labels.dropna(subset=["gap"]).reset_index(drop=True)
 
 # --- the two records must agree -------------------------------------------
-by_mid = {e["mid"]: e for e in log}
-assert len(log) == len(by_mid), "the log has a duplicated candidate"
+search_log = [e for e in log if e["mid"] not in eval_formulas]
+assert len(search_log) + sum(e["mid"] in eval_formulas for e in log) == len(log), \
+    "a log entry belongs to neither the search nor the evaluation set"
+by_mid = {e["mid"]: e for e in search_log}
+assert len(search_log) == len(by_mid), "the log has a duplicated candidate"
 assert set(by_mid) == set(done.formula), "log and labels cover different candidates"
+if eval_formulas:
+    print(f"({len(eval_formulas)} evaluation labels excluded; see scripts/18)")
 for row in done.itertuples():
     entry = by_mid[row.formula]
     assert abs(entry["result"]["gap"] - row.gap) < 1e-9, f"{row.formula}: gap disagrees"

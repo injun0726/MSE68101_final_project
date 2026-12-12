@@ -23,13 +23,16 @@ import yaml
 
 cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
 lo, hi = cfg["target"]["gap_lo"], cfg["target"]["gap_hi"]
-TOP = 5
 
 pred_path = Path("results/live_predictions_all.csv")
 if not pred_path.exists():
     sys.exit("results/live_predictions_all.csv is missing -- "
              "run scripts/17_eval_propose.py --write first")
 pred = pd.read_csv(pred_path)
+# K comes from the file scripts/17 wrote, so the two cannot disagree.
+if "top_k" not in pred.columns or pred.top_k.nunique() != 1:
+    sys.exit("results/live_predictions_all.csv has no single top_k -- rerun scripts/17_eval_propose.py --write")
+TOP = int(pred.top_k.iloc[0])
 labels = pd.read_csv("data/live_labels.csv").dropna(subset=["gap"])
 truth = dict(zip(labels.formula, labels.gap.astype(float)))
 direct = dict(zip(labels.formula, labels.direct.astype(str).str.lower() == "true"))

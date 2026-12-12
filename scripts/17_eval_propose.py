@@ -28,6 +28,21 @@ search ended, nothing is trained on them, and they select nothing.  The live
 search budget stays where entry 11 left it, ten of sixteen used; scripts 13 and
 16 exclude pick == "eval", so no reported search number moves.
 
+**Why five picks and not one.**  Chosen before any new label exists, on the
+stability of the reference rather than on any result.  Refitting the full-pool
+model on the same 3,678 labels with only the forest's random_state changed,
+and scoring it on its own top K, gives a reference of
+
+    K = 1   1.857 +- 0.476 eV        K = 4   1.897 +- 0.068 eV
+    K = 2   1.858 +- 0.174 eV        K = 5   1.874 +- 0.021 eV
+    K = 3   1.891 +- 0.166 eV
+
+against a campaign-model seed spread near 0.28 eV and a difference to be
+measured near 0.1 to 0.2 eV.  Below K = 4 the reference moves further than the
+effect, so the test cannot resolve anything; at K = 5 it is a thirteenth of the
+campaign spread.  K = 4 costs about as many labels as K = 5 and is less stable,
+so five is the smallest K that anchors the comparison.
+
     python scripts/17_eval_propose.py             # list only; writes nothing
     python scripts/17_eval_propose.py --write     # freeze, POSCARs, label rows
 
@@ -83,7 +98,8 @@ dir_all = frozen.direct.astype(bool).to_numpy()
 def predict(model, name):
     mu, sd = model.posterior(Xl)
     p = model.p_direct(Xl)
-    return pd.DataFrame({"model": name, "formula": live.formula, "mu": mu,
+    return pd.DataFrame({"model": name, "top_k": args.top,
+                         "formula": live.formula, "mu": mu,
                          "sd": sd, "p_direct": p,
                          "score": p_in_window(mu, sd, lo, hi, beta=1.0) * p})
 
