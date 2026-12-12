@@ -1,12 +1,13 @@
-"""Score every model at its own best five, on labels it chose for itself.
+"""Score every model on the same random sample, and compare them pairwise.
 
-This is the comparison entry 14 could not make.  The ten labels the project
-started with are the full-pool model's own top ten, so scoring the smaller
-models there puts only the full-pool model at its most optimistic point.
-scripts/17 proposed the missing compositions and froze every model's
-prediction before any of them was calculated; this script reads that frozen
-file and the labels, and fits nothing.  Nothing here depends on the library
-versions, only on the two csv files.
+scripts/17 drew the sample and froze every model's prediction before any of it
+was calculated.  This reads those two files and the labels and fits nothing,
+so the result cannot be refit once the answers are known and does not depend
+on library versions.
+
+Because every model is scored on the same compounds, a compound that is hard
+for one is hard for all, and the campaign models can be compared with the
+full-pool model compound by compound rather than through two separate means.
 
     python scripts/18_eval_compare.py
 
@@ -24,68 +25,87 @@ import yaml
 cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
 lo, hi = cfg["target"]["gap_lo"], cfg["target"]["gap_hi"]
 
-pred_path = Path("results/live_predictions_all.csv")
-if not pred_path.exists():
-    sys.exit("results/live_predictions_all.csv is missing -- "
-             "run scripts/17_eval_propose.py --write first")
-pred = pd.read_csv(pred_path)
-# K comes from the file scripts/17 wrote, so the two cannot disagree.
-if "top_k" not in pred.columns or pred.top_k.nunique() != 1:
-    sys.exit("results/live_predictions_all.csv has no single top_k -- rerun scripts/17_eval_propose.py --write")
-TOP = int(pred.top_k.iloc[0])
+for p in ("results/live_predictions_all.csv", "results/eval_sample.csv"):
+    if not Path(p).is_file():
+        sys.exit(f"{p} is missing -- run scripts/17_eval_propose.py --write first")
+pred = pd.read_csv("results/live_predictions_all.csv")
+draw = pd.read_csv("results/eval_sample.csv")
 labels = pd.read_csv("data/live_labels.csv").dropna(subset=["gap"])
 truth = dict(zip(labels.formula, labels.gap.astype(float)))
-direct = dict(zip(labels.formula, labels.direct.astype(str).str.lower() == "true"))
+is_direct = dict(zip(labels.formula,
+                     labels.direct.astype(str).str.lower() == "true"))
 
-rows, uncovered = [], []
-for name, g in pred.groupby("model", sort=True):
-    top = g.sort_values("score", ascending=False).head(TOP)
-    missing = [f for f in top.formula if f not in truth]
-    if missing:
-        uncovered.append((name, missing))
-        continue
-    mu = top.mu.to_numpy(float)
-    y = np.array([truth[f] for f in top.formula])
-    tgt = sum(direct[f] and lo <= truth[f] <= hi for f in top.formula)
-    rows.append({"model": name, "mae": float(np.abs(mu - y).mean()),
-                 "bias": float((mu - y).mean()), "n_over": int((mu > y).sum()),
-                 "targets": int(tgt),
-                 "picks": " ".join(top.formula)})
+sample = list(draw.formula)
+missing = [f for f in sample if f not in truth]
+test = [f for f in sample if f in truth]
+if missing:
+    print(f"{len(missing)} of the {len(sample)} drawn have no label yet: "
+          f"{' '.join(missing)}")
+    print("scored on the rest; rerun once they are collected.\n")
+if not test:
+    sys.exit("none of the sample is labelled yet")
 
-out = pd.DataFrame(rows)
+y = np.array([truth[f] for f in test])
+wide = (pred[pred.formula.isin(test)]
+        .pivot(index="model", columns="formula", values="mu")[test])
+err = wide.to_numpy(float) - y                       # models x compounds
+mae = np.abs(err).mean(axis=1)
+out = pd.DataFrame({"model": wide.index, "mae": mae,
+                    "bias": err.mean(axis=1),
+                    "n_over": (err > 0).sum(axis=1)})
 Path("results").mkdir(exist_ok=True)
 out.to_csv("results/eval_compare.csv", index=False)
 
-if uncovered:
-    print(f"{len(uncovered)} model(s) still missing a label in their top {TOP}:")
-    for name, miss in uncovered:
-        print(f"   {name}: {' '.join(miss)}")
-    print()
-
-camp = out[out.model.str.startswith("pt_seed_")]
-full = out[out.model == "full_3678"]
-if full.empty or camp.empty:
-    sys.exit("need both the campaign models and the full-pool model to compare")
-f_mae = float(full.mae.iloc[0])
-a = camp.mae.to_numpy(float)
+camp_mask = out.model.str.startswith("pt_seed_").to_numpy()
+full_mask = (out.model == "full_3678").to_numpy()
+if not camp_mask.any() or not full_mask.any():
+    sys.exit("need both the campaign models and the full-pool model")
+a = out.mae.to_numpy()[camp_mask]
+f_mae = float(out.mae.to_numpy()[full_mask][0])
 n = len(a)
 k = int((a < f_mae).sum())
-p = min(1.0, 2 * sum(comb(n, i) for i in range(max(k, n - k), n + 1)) / 2 ** n)
+p_seed = min(1.0, 2 * sum(comb(n, i) for i in range(max(k, n - k), n + 1)) / 2 ** n)
 
-print(f"every model scored on its own top {TOP} of the {pred.formula.nunique()} "
-      f"live candidates\n")
+# Paired the other way: per compound, the campaign models' mean absolute error
+# against the full model's, on the same compound.
+camp_abs = np.abs(err[camp_mask]).mean(axis=0)
+full_abs = np.abs(err[full_mask][0])
+w = int((camp_abs < full_abs).sum())
+m = len(test)
+p_cmp = min(1.0, 2 * sum(comb(m, i) for i in range(max(w, m - w), m + 1)) / 2 ** m)
+
+print(f"a random sample of {len(sample)} live candidates, seed "
+      f"{int(draw.draw_seed.iloc[0])}, drawn from a frame of "
+      f"{int(draw.frame_size.iloc[0])}")
+print(f"every model scored on the same {m} labelled compounds\n")
 print(f"  campaign 150, {n} single models : {a.mean():.3f} +- {a.std(ddof=1):.3f} eV"
       f"   (range {a.min():.3f} to {a.max():.3f})")
 print(f"  all 3,678,  single model        : {f_mae:.3f} eV")
 print(f"  difference                      : {a.mean() - f_mae:+.3f} eV")
-print(f"  lower than the full model       : {k} of {n}, sign test p = {p:.3f}")
-print(f"  seed spread                     : {a.std(ddof=1):.3f} eV"
-      f"   -- compare with the difference above")
+print(f"  seed spread                     : {a.std(ddof=1):.3f} eV")
+print(f"  seeds below the full model      : {k} of {n}, sign test p = {p_seed:.3f}")
+print(f"  compounds where the campaign mean is closer: {w} of {m}, "
+      f"sign test p = {p_cmp:.3f}")
 print()
-print(f"  models over-predicting all {TOP}   : "
-      f"{int((out.n_over == TOP).sum())} of {len(out)}")
-print(f"  targets found, summed over every model's top {TOP}: "
-      f"{int(out.targets.sum())}")
-print(f"  distinct compositions in any top {TOP}: "
-      f"{len(set(w for s in out.picks for w in s.split()))}")
+print(f"  models over-predicting every compound: "
+      f"{int((out.n_over == m).sum())} of {len(out)}")
+tg = [f for f in test if is_direct[f] and lo <= truth[f] <= hi]
+print(f"  targets in the sample (direct, {lo}-{hi} eV): {len(tg)} of {m}"
+      + (f"  -- {' '.join(tg)}" if tg else ""))
+print()
+print(f"  {'compound':11s}{'measured':>10s}{'full':>9s}{'campaign':>10s}"
+      f"{'closer':>9s}")
+for i, f in enumerate(test):
+    print(f"  {f:11s}{y[i]:10.3f}{err[full_mask][0][i] + y[i]:9.3f}"
+          f"{err[camp_mask].mean(axis=0)[i] + y[i]:10.3f}"
+          f"{'campaign' if camp_abs[i] < full_abs[i] else 'full':>9s}")
+
+# Does the failure travel outside the iodides the ten were made of?
+hal = {f: next(h for h in ("Br", "Cl", "F", "I") if f.endswith(h + "3")) for f in test}
+print("\n  by halide (campaign-model mean absolute error):")
+for h in ("F", "Cl", "Br", "I"):
+    g = [i for i, f in enumerate(test) if hal[f] == h]
+    if g:
+        print(f"    {h:3s} n={len(g)}   {camp_abs[g].mean():.3f} eV"
+              f"   full {np.abs(full_abs[g]).mean():.3f} eV")
 print("\nwrote results/eval_compare.csv")
