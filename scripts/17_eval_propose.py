@@ -35,6 +35,7 @@ Then run the calculations and:
 """
 
 import argparse
+import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,12 +50,105 @@ from src.features import build_all_features  # noqa: E402
 from src.live_pool import make_structure  # noqa: E402
 from src.surrogate import TwoLabelSurrogate, p_in_window  # noqa: E402
 
+
+# --- the inputs, as round 1 ran them --------------------------------------
+# Every tag below is read off live_jobs/round_01/*/vasprun.xml, which is what
+# actually ran, with two deliberate changes recorded in entry 14:
+#   ISPIN 2 and a MAGMOM, because this sample contains open-shell 3d B sites
+#   (Co, Fe, Ni) whose non-magnetic solution is not the ground state and whose
+#   gap under ISPIN 1 would not mean anything. Round 1 was all d10 and s-block,
+#   where the two settings agree; RbZnI3 is drawn here and already has an
+#   ISPIN 1 label, so recalculating it is a direct check on that claim.
+INCAR_TAGS = [
+    ("ISTART", "0"), ("ICHARG", "2"), ("PREC", "accurate"), ("ALGO", "Fast"),
+    ("NSIM", "1"), ("ENCUT", "520"), ("GGA", "PE"), ("NELM", "250"),
+    ("NELMIN", "4"), ("EDIFF", "1E-5"), ("IBRION", "2"), ("ISIF", "3"),
+    ("NSW", "300"), ("POTIM", "0.5"), ("EDIFFG", "-0.01"), ("ISMEAR", "0"),
+    ("SIGMA", "0.05"), ("LREAL", ".FALSE."), ("LPLANE", ".TRUE."),
+    ("LASPH", ".TRUE."), ("LMAXMIX", "4"), ("NWRITE", "2"),
+    ("LWAVE", ".FALSE."), ("LCHARG", ".FALSE."), ("ISPIN", "2"),
+]
+MOMENT = {"Mn": 5.0, "Fe": 5.0, "Co": 5.0, "Ni": 5.0, "Cu": 1.73, "Eu": 10.0}
+# scripts/14 of pymatgen's MPRelaxSet; POTCAR order follows the POSCAR, A B X.
+POTCAR_LABEL = {"Ag": "Ag", "Cs": "Cs_sv", "Cu": "Cu_pv", "In": "In_d",
+                "K": "K_sv", "Li": "Li_sv", "Na": "Na_pv", "Rb": "Rb_sv",
+                "Tl": "Tl_d", "Be": "Be_sv", "Cd": "Cd", "Co": "Co",
+                "Fe": "Fe_pv", "Ge": "Ge_d", "Hg": "Hg", "Mg": "Mg_pv",
+                "Mn": "Mn_pv", "Ni": "Ni_pv", "Pd": "Pd", "Pt": "Pt",
+                "Sn": "Sn_d", "Sr": "Sr_sv", "Zn": "Zn",
+                "Br": "Br", "Cl": "Cl", "F": "F", "I": "I"}
+
+
+def write_inputs(folder, row):
+    """POSCAR, INCAR, KPOINTS, and the two helpers, for one candidate."""
+    make_structure(row.A, row.B, row.X).to(filename=str(folder / "POSCAR"), fmt="poscar")
+
+    mag = " ".join(f"{MOMENT.get(e, 0.6)}" for e in (row.A, row.B)) + " 0.6 0.6 0.6"
+    lines = [f"SYSTEM = {row.formula}"]
+    lines += [f"{k:<7}= {v}" for k, v in INCAR_TAGS]
+    lines.append(f"MAGMOM = {mag}")
+    (folder / "INCAR").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # ceil(30 / a) reproduces every grid round 1 used, from the POSCAR lattice.
+    n = max(1, math.ceil(30.0 / float(row.a_start)))
+    (folder / "KPOINTS").write_text(
+        f"Gamma-centred {n}x{n}x{n}, ceil(30/a) with a = {float(row.a_start):.3f} A\n"
+        f"0\nGamma\n {n} {n} {n}\n 0 0 0\n", encoding="utf-8")
+
+    # POTCAR is licensed and is never written or committed here: this builds it
+    # from the user's own distribution, in the order the POSCAR lists species.
+    labels = [POTCAR_LABEL[e] for e in (row.A, row.B, row.X)]
+    (folder / "make_potcar.sh").write_text(
+        "#!/bin/sh\n"
+        "# POTCAR is licensed. Point VASP_PP at your own potpaw_PBE directory.\n"
+        ': "${VASP_PP:?set VASP_PP to the directory holding the element folders}"\n'
+        + "cat " + " ".join(f'"$VASP_PP/{l}/POTCAR"' for l in labels)
+        + " > POTCAR\n", encoding="utf-8")
+
+    # A template, not a working script: nothing about the cluster is known here.
+    (folder / "run.pbs").write_text(
+        f"#!/bin/bash\n#PBS -N {row.formula}\n"
+        "#PBS -q QUEUE_NAME            # <- fill in\n"
+        "#PBS -l nodes=1:ppn=NCPU      # <- fill in\n"
+        "#PBS -l walltime=HH:MM:SS     # <- fill in\n"
+        "#PBS -j oe\n\ncd \"$PBS_O_WORKDIR\"\n"
+        "# module load YOUR_VASP_MODULE   # <- fill in\n"
+        "VASP=/path/to/vasp_std           # <- fill in\n"
+        "NP=NCPU                          # <- fill in\n\n"
+        "sh make_potcar.sh\n\n"
+        "# The protocol: relax twice, the second run starting from the first\n"
+        "# run's CONTCAR. The gap is read from the final electronic structure\n"
+        "# of the second relaxation, not from a separate static run.\n"
+        "mpirun -np $NP $VASP > run1.log\n"
+        "cp CONTCAR POSCAR\n"
+        "mpirun -np $NP $VASP > run2.log\n", encoding="utf-8")
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--write", action="store_true")
 parser.add_argument("--n", type=int, default=10, help="how many to draw")
 parser.add_argument("--seed", type=int, default=0, help="the draw's seed")
 parser.add_argument("--round", type=int, default=2)
 args = parser.parse_args()
+
+BOOLS = {True: True, False: False, "True": True, "False": False, "true": True,
+         "false": False, 1: True, 0: False, 1.0: True, 0.0: False,
+         "1.0": True, "0.0": False, "1": True, "0": False}
+
+
+def tidy_bools(frame, columns=("direct", "converged")):
+    """Keep the boolean columns boolean.
+
+    Appending rows whose gap is not known yet puts NaN in these columns, and
+    pandas then stores the existing True and False as 1.0 and 0.0. Written out
+    and read back, those become the strings "1.0" and "0.0", and bool("0.0") is
+    True, which silently inverts a label. Coerce before every write.
+    """
+    for c in columns:
+        if c in frame:
+            frame[c] = frame[c].map(
+                lambda v: BOOLS[v] if v in BOOLS else (pd.NA if pd.isna(v) else v))
+    return frame
 
 cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
 lo, hi = cfg["target"]["gap_lo"], cfg["target"]["gap_hi"]
@@ -136,23 +230,30 @@ print(f"\nfroze {len(pred)} predictions and the draw "
 job_dir = Path("live_jobs") / f"round_{args.round:02d}"
 job_dir.mkdir(parents=True, exist_ok=True)
 stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+control_dir = Path("live_jobs") / f"round_{args.round:02d}_control"
 added = []
-for f in new:
+for f in sample:
     r = frame[frame.formula == f].iloc[0]
-    folder = job_dir / f
-    folder.mkdir(exist_ok=True)
-    make_structure(r.A, r.B, r.X).to(filename=str(folder / "POSCAR"), fmt="poscar")
+    # A drawn candidate that already has a label is recalculated separately, as
+    # a check on the ISPIN change; it never becomes a second label for itself.
+    folder = (job_dir if f in new else control_dir) / f
+    folder.mkdir(parents=True, exist_ok=True)
+    write_inputs(folder, r)
+    if f not in new:
+        continue
     added.append({"round": args.round, "formula": f, "pick": "eval",
                   "pred_gap": round(float(full.mu[f]), 4),
                   "pred_sd": round(float(full.sd[f]), 4),
                   "p_direct": round(float(full.p_direct[f]), 4),
                   "gap": np.nan, "direct": np.nan, "a_relaxed": np.nan,
                   "converged": np.nan, "proposed_utc": stamp, "collected_utc": np.nan})
-pd.concat([labels, pd.DataFrame(added)], ignore_index=True).to_csv(
+tidy_bools(pd.concat([labels, pd.DataFrame(added)], ignore_index=True)).to_csv(
     "data/live_labels.csv", index=False)
-print(f"POSCARs in {job_dir}/ and {len(added)} rows appended with pick \"eval\"")
+print(f"inputs in {job_dir}/ ({len(added)} candidates) and "
+      f"{control_dir}/ ({len(sample) - len(added)} already labelled, as a check)")
+print("each folder holds POSCAR, INCAR, KPOINTS, make_potcar.sh and run.pbs;"
+      "\nPOTCAR is never written here -- make_potcar.sh builds it from $VASP_PP,"
+      "\nand run.pbs needs the queue, module and binary filled in.")
 print("\nThe pred_gap column on these rows is the full-pool model's prediction;"
       "\nevery model's own prediction is in results/live_predictions_all.csv.")
-print("\nMAGMOM: 0.6 per atom, except Mn/Fe/Co/Ni 5.0, Cu 1.73 "
-      "(POSCAR order: A, B, X, X, X)")
 print(f"When the runs are back: python scripts/09_live_collect.py --round {args.round}")

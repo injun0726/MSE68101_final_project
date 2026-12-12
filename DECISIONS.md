@@ -442,8 +442,9 @@ error and **none of them was measured**: composition-only descriptors carry no
 structural information; the MP entries the model learned from and an ideal
 cubic prototype are not the same structural population; and nine of the ten
 candidates share a B site from one group and the same halide, so their errors
-need not be independent. A fourth explanation, that the model had too few
-labels, is ruled out in entry 14.
+need not be independent. A fourth, that the model had too few labels, is
+tested in entry 14: on a random sample the fuller model is the better of the
+two, so labels do help -- and both remain far outside the window.
 
 In particular the project did **not** compute a distorted structure for any of
 these compositions, so it has not shown what the stable phase is, nor which
@@ -533,51 +534,98 @@ computed from descriptors, which are known for every candidate before any
 query, and never from a label, so no label crosses -- but the sentence is true
 of the surrogate and the scaler and not of that fill, and now says so.
 
-## 14. More labels is not the fix
+## 14. Does a fuller model predict these better? Only a random sample can say
 
-**Measured after the live round, by `scripts/16_live_model_size.py`.** No VASP
-and no new labels: the ten measured gaps are the same ten throughout, and only
-the model that predicts them changes. Each arm's queried labels are read back
-from `results/curves.csv`, the surrogate is refit on exactly those, and it is
-scored on the ten.
+**The question.** The live surrogate was trained on all 3,678 frozen labels,
+so "it had too little data" was never available as an explanation for entry
+11's result -- but that was an argument, not a measurement. Refitting the
+campaign's own surrogates on exactly the labels they queried and scoring them
+against the full-pool model answers it, provided the test set is fair.
 
-| training set | n | MAE on the ten | mean prediction | all ten over-predicted |
-|---|---|---|---|---|
-| acquisition 150, `pt`, 20 seeds | 150 | 1.633 +- 0.333 eV | 2.145 eV | 20 of 20 seeds |
-| random 150, 20 seeds | 150 | 1.864 +- 0.271 eV | 2.376 eV | 20 of 20 seeds |
-| all 3,678, the live model | 3,678 | 1.868 eV | 2.379 eV | yes |
+**The ten are not a fair test set.** They are the full-pool model's own top
+ten by acquisition. That model is therefore scored exactly where it was most
+optimistic, and over-prediction is what optimism looks like when the truth is
+0.512 eV; the smaller models never chose those compounds. Any comparison on
+the ten is tilted against the fuller model, and `scripts/16_live_model_size.py`
+duly finds what that tilt predicts:
 
-against a measured mean of 0.512 eV. The last row reproduces entry 11's
-1.868 eV from an independent refit, which is the check that this script fits
-the model the live round actually used.
+| training set | n | MAE on the ten | all ten over-predicted |
+|---|---|---|---|
+| acquisition 150, `pt`, 20 seeds | 150 | 1.633 +- 0.333 eV | 20 of 20 seeds |
+| random 150, 20 seeds | 150 | 1.864 +- 0.271 eV | 20 of 20 seeds |
+| all 3,678, the live model | 3,678 | 1.868 eV | yes |
 
-**Twenty-four times the labels moves the error by 0.003 eV.** Random 150
-against the whole pool is 1.864 against 1.868, lower in 9 of 20 seeds, sign
-test p = 0.82. All forty of the smaller models over-predict all ten compounds,
-without one exception in four hundred pairs. Every model's mean prediction
-lands between 2.1 and 2.4 eV, where the pool's own mean is 2.428 eV, while the
-ten measure 0.512 eV.
+The last row reproduces entry 11's 1.868 eV from an independent refit, which
+is the check that the script fits the model the live round used. Nothing else
+in this table should be read as a difference in skill.
 
-**Not claimed.** The acquisition-selected 150 score lower (1.633 eV, lower in
-15 of 20 seeds, sign test p = 0.041). That is marginal and has no mechanism
-behind it: those training sets average 2.398 eV against the pool's 2.428 eV,
-and a 0.03 eV shift in the training mean does not account for a 0.234 eV
-difference in the error. It is recorded here and is not used in the talk.
+**A random sample settles it.** `scripts/17_eval_propose.py` drew ten live
+candidates with seed 0 from the 149 that carry no f-block site, froze every
+model's prediction over the whole live pool before any of them was
+calculated, and wrote the inputs; `scripts/18_eval_compare.py` scores from
+that frozen file and fits nothing. No model chooses the test set and every
+model is scored on the same compounds.
 
-**What this does and does not settle.** It removes one explanation for the
-live error -- a shortage of labels -- and leaves entry 11's three untouched.
-It is a statement about the surrogate's error outside the snapshot, not about
-the acquisition: the live round has no control arm and nothing here gives it
-one. The frozen result in entry 10 is unaffected, and in-distribution more
-labels clearly do help, from roughly 1.6 eV on the un-queried pool at 150
-labels (entry 10) to 0.734 eV under five-fold cross-validation on the whole
-pool (`scripts/14_cv.py`).
+| scored on the random ten | MAE |
+|---|---|
+| campaign 150, `pt`, 20 single models | 1.401 +- 0.221 eV (0.968 to 1.759) |
+| all 3,678, single model | **1.201 eV** |
 
-**A by-product.** Ranking the whole 160-candidate live pool with each smaller
-model, 3.50 +- 1.57 of its top five are among the ten the full model picked,
-and 2.55 +- 1.50 for random 150, against 0.31 expected by chance. Far above
-chance, and spread from 0 to 5 across seeds, so the picks agree in tendency
-and not reliably.
+**The fuller model is the better of the two, by 0.200 eV.** Only 3 of 20
+campaign seeds beat it, sign test p = 0.003; compound by compound it is
+closer on 7 of 10, which at n = 10 is p = 0.34 and suggestive rather than
+decided. The direction is the opposite of the table above, which is the
+clearest evidence that the table above measures the confound and not the
+models.
+
+**What else the random sample overturns.** Over-prediction is not a property
+of these models: only 9 of the 21 over-predict every compound in the sample,
+and the full-pool model *under*-predicts AgBeF3 (1.738 against a measured
+2.100). Entry 11's "all ten over-predicted" is true of the ten and is a
+consequence of how they were chosen.
+
+**What it does not overturn.** Both models are far outside anything useful:
+1.2 and 1.4 eV of error against a target window 1.33 eV wide, and **no target
+in the sample** -- 0 of 10, as in entry 11, so 0 across all nineteen live
+compositions measured. More labels help, and not nearly enough. The frozen
+result in entry 10 is untouched; this is about the surrogate's accuracy
+outside the snapshot, not about the acquisition, which has no control arm
+here.
+
+**The halide family is not the explanation.** Mean absolute error of the
+full-pool model by halide: F 0.856 eV (n = 2), Cl 0.854 (n = 1), Br 1.116
+(n = 3), I 1.524 (n = 4). The iodides the first ten were made of are the
+worst but not dramatically, and the counts are too small for more than a
+direction.
+
+**Protocol for the nine new labels.** Identical to entry 11 except two
+changes, both recorded before they were run. `ISPIN = 2` with a MAGMOM,
+because the sample contains Co, Fe and Ni on the B site, whose non-magnetic
+solution is not the ground state and whose gap under `ISPIN = 1` would not
+mean anything; and one cell relaxation rather than two, after checking that
+the first and second runs of round 1 agree in energy and in gap. The INCAR is
+`live_jobs/round_01/INCAR` with `SYSTEM`, `ISPIN` and `MAGMOM` changed and
+nothing else; KPOINTS are Gamma-centred `ceil(30 / a)` from the POSCAR
+lattice, the rule that reproduces all ten round-1 grids. These differences
+affect the labels' absolute values, not the comparison, which scores both
+models on the same compounds.
+
+**Budget.** The slide says new labels count toward the same query budget, and
+that budget is stated per campaign. The live round is not a campaign -- it has
+no baseline, no seed repetition and reports no efficiency metric -- and
+`scripts/05_campaign.py` reads the frozen oracle only, so no campaign was ever
+trained on a live label. These nine are evaluation labels on top of that:
+chosen after the search ended, trained on by nothing, selecting nothing.
+Scripts 13 and 16 exclude them, so no search number moves. That reading is
+this project's, not something the course confirmed.
+
+**A bug these labels exposed.** Appending rows whose gap was not yet known put
+NaN into the boolean `direct` and `converged` columns, and pandas then stored
+the existing True and False as 1.0 and 0.0; read back from csv those are the
+strings "1.0" and "0.0", and `bool("0.0")` is True. No value was lost -- the
+query log and the csv still agreed on every label -- but `scripts/13` caught
+the inconsistency on its next run. Both writers now coerce those columns
+before saving.
 
 ---
 

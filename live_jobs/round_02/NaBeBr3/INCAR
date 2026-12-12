@@ -1,0 +1,109 @@
+#************************************************
+#   Input Script for VASP v5.2.x/5.3.x
+#
+#   - Ionic relaxaton(GeOpt)/SPE
+#   - NEB, MD
+#*************************************************
+SYSTEM = NaBeBr3
+
+#general functional
+ GGA = PE             ! 91= PW91, PE= PBE, RP= Revised_PBE, PS= PBEsol, AM= AM05
+ #VOSKOWN = 1          ! (Turn on if GGA=PW91). Vosko-Wilk-Nusair interpolation
+
+#vdW functional (needs "vdw_kernel.bindat")
+ #GGA = BO             ! BO= optPBE, MK= optB88, ML= vdW-DF2, OR= revPBE
+ #LUSE_VDW = .TRUE. 
+ #AGGAC = 0.0000  
+
+ #PARAM1 = 0.1833333333  ! optPBE
+ #PARAM2 = 0.2200000000  ! 
+
+ #PARAM1 = 0.1234        ! optB88
+ #PARAM2 = 1.0000        ! 
+
+ #Zab_vdW= -1.8867       ! vdW-DF2
+
+#setup
+ NPAR = 4             ! number of bands. CPU_grid = total_cores/NPAR
+ NSIM = 1             ! (default 4, 1=vasp5.2) bands optimized in RMM-DIIS.
+
+ ALGO   = Fast        ! fast algorithm (default=Normal, MD=Fast/Very Fast)
+ PREC   = Accurate    ! precision single: Normal,Accurate, Low(for MD)
+ LPLANE = .TRUE.      ! data distribution over Nodes(effective at IALGO=48, like MD)
+ LREAL  = .FALSE.     ! .FALSE.=(smaller cell,phonon). Auto=(Real space projection)
+
+#scf job
+ ISTART = 0           ! start a job: 0=(new),  1=(cont),  2=(cont w/ samecutoff).
+ ICHARG = 2           ! charge from: 1=(file), 2=(atom), 10=(cont w/ samecutoff), 11=(CHGCAR const)
+                      ! continuing job will read CONTCAR.
+ ISPIN  = 2           ! spin polarized calculaton(2=yes, 1=no)
+ ENCUT  = 520         ! energy cutoff. ( If CellOpt, ENCUT= ENMAX*1.3)
+ NELM   = 250         ! max SC steps
+ NELMIN = 4           ! min SC setps (Ionic relaxation,MD= 5~8, DOS>5)
+ EDIFF  = 1E-5        ! tolerance of ground state(1E-4). 
+                      ! For frequency calculation,(<= 1E-6) 
+ #NELECT = 918         ! number of valence electrons. Charged system= NELECT +/- (e) 
+
+#smearing/mixing
+ ISMEAR = 0         ! Metals(1, >0), Semiconductor/Insulator(0=Gauss, -1=Fermi, -5=Tetra+Blochl))
+ SIGMA  = 0.05       ! (If ISMEAR=-5, comment out SIGMA).
+                      ! Metals atoms(SIGMA= 0.1), Insulator(SIGMA= 0.05)
+# ISYM    = 0          ! 0=OFF Symmetry. 1=ON.
+
+#write output
+ NWRITE = 2           ! write if something wrong. 4: for debugging.
+ LPETIM = F           ! write-flag & timer
+ LWAVE  = .F.         ! .F.= do not generate WAVECAR.
+ LCHARG = .F.         ! .F.= do not generate CHGCAR.
+# LAECHG = .TRUE.
+
+
+#-----------------------------------------------------------------------
+#run
+ ISIF   = 3           ! 0=(MD), 2= const_cell, 3= relax_cell(ENCUT = ENMAX * 1.3 )
+                      ! (ISIF >= 3 : Hessian, Elastic constants w/ IBRION=5,6)
+ IBRION = 2           ! (-1)=NoUpdate, (0)=MD, (1)=NEB,RMM-DIIS, (2)=CG/Default, (3)=Quick-Min
+                      ! (5,6)=Frequency, Hessian, Elastic, (7,8)=Piezoelectric constants
+ NSW    = 300         ! optimization step. (static SCF for DOS: IBRION= -1, NSW= 0)
+ POTIM  = 0.5         ! frequency calculation(POTIM < 0.02), MD (POTIM = 1.0 fs), Default=0.5
+ EDIFFG = -0.01       ! stopping relaxation loop.(Default= EDIFF*10 / -0.02)
+
+#--------------
+# ZnS d orbital correction
+ LASPH   = .TRUE.
+ LMAXMIX = 4 
+#LORBIT  = 11
+
+#NEB (IBRION= 1)
+ #IMAGES = 8           ! number of images b/w initial and final structures
+ #ICHAIN = 0           ! NEB default
+ #SPRING = -5          ! spring constant (eV/A^2)
+ #LCLIMB = .TRUE.      ! flag on climbing image algorithm
+ #LTANGENTOLD = .F.    ! flag of old central difference tangent
+ #LDNEB  = .F.         ! flag to turn on modified doubble nudging
+
+
+#-----------------------------------------------------------------------
+#correction: dipole
+ #LMONO = .TRUE. 
+#IDIPOL = 3           ! 1-3=lattice direction(slab). 4=all direction(molecule)
+#LDIPOL = .TRUE.      ! force correction after dipole correction.
+#LVHAR  = .TRUE.
+ LORBIT = 11
+#DFT-D3
+#IVDW = 12             ! 12=BJ damping, 11=zero damping
+ #VDW_RADIUS   = 50.2  ! (Optional.. for customization..) 
+ #VDW_CNRADIUS = 20.0 
+ #VDW_S6 =    
+ #VDW_S8 =    
+ #VDW_SR =             ! (zero damping)
+ #VDW_A1 =             ! (BJ damping)
+ #VDW_A2 =             ! (BJ damping)
+ MAGMOM  = 0.6 0.6 0.6 0.6 0.6
+
+#solvation
+ #LSOL = .TRUE.        ! .T. or .F.
+ #EB_K = 80            ! default: water
+
+#-----------------------------------------------------------------------
+#EOF.

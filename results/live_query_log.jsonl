@@ -8,3 +8,12 @@
 {"mid": "AgZnI3", "cached": false, "source": "live", "round": 1, "result": {"gap": 0.1815, "direct": false}, "collected_utc": "2026-12-03T13:25:43+00:00"}
 {"mid": "KCdI3", "cached": false, "source": "live", "round": 1, "result": {"gap": 0.805, "direct": false}, "collected_utc": "2026-12-03T13:25:43+00:00"}
 {"mid": "KSnCl3", "cached": false, "source": "live", "round": 1, "result": {"gap": 0.9189, "direct": true}, "collected_utc": "2026-12-03T13:25:43+00:00"}
+{"mid": "AgBeF3", "cached": false, "source": "live", "round": 2, "result": {"gap": 2.1005, "direct": false}, "collected_utc": "2026-12-12T14:16:03+00:00"}
+{"mid": "AgCoCl3", "cached": false, "source": "live", "round": 2, "result": {"gap": 0.0886, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "AgFeBr3", "cached": false, "source": "live", "round": 2, "result": {"gap": 0.0089, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "AgPtF3", "cached": false, "source": "live", "round": 2, "result": {"gap": 0.1602, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "CsCoI3", "cached": false, "source": "live", "round": 2, "result": {"gap": 0.0135, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "CsNiI3", "cached": false, "source": "live", "round": 2, "result": {"gap": 0.1685, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "KMgI3", "cached": false, "source": "live", "round": 2, "result": {"gap": 1.1885, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "NaBeBr3", "cached": false, "source": "live", "round": 2, "result": {"gap": 1.0435, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}
+{"mid": "RbZnBr3", "cached": false, "source": "live", "round": 2, "result": {"gap": 0.8325, "direct": false}, "collected_utc": "2026-12-12T14:16:04+00:00"}

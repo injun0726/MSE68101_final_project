@@ -1,0 +1,11 @@
+formula,draw_seed,draw_n,frame_size,already_labelled
+AgBeF3,0,10,149,False
+AgCoCl3,0,10,149,False
+AgFeBr3,0,10,149,False
+AgPtF3,0,10,149,False
+CsCoI3,0,10,149,False
+CsNiI3,0,10,149,False
+KMgI3,0,10,149,False
+NaBeBr3,0,10,149,False
+RbZnBr3,0,10,149,False
+RbZnI3,0,10,149,True
