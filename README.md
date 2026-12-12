@@ -29,6 +29,7 @@ python scripts/10_metrics.py       # the numbers below
 python scripts/11_mae_common.py    # prediction error on a common set
 python scripts/13_live_replay.py   # the ten DFT labels, from the stored log
 python scripts/14_cv.py            # how the model does in-distribution
+python scripts/16_live_model_size.py  # does more training data help outside it
 python scripts/06_figures.py       # figures/
 ```
 

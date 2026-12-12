@@ -442,7 +442,8 @@ error and **none of them was measured**: composition-only descriptors carry no
 structural information; the MP entries the model learned from and an ideal
 cubic prototype are not the same structural population; and nine of the ten
 candidates share a B site from one group and the same halide, so their errors
-need not be independent.
+need not be independent. A fourth explanation, that the model had too few
+labels, is ruled out in entry 14.
 
 In particular the project did **not** compute a distorted structure for any of
 these compositions, so it has not shown what the stable phase is, nor which
@@ -531,6 +532,54 @@ descriptor values are filled with the median over the whole pool. The median is
 computed from descriptors, which are known for every candidate before any
 query, and never from a label, so no label crosses -- but the sentence is true
 of the surrogate and the scaler and not of that fill, and now says so.
+
+## 14. More labels is not the fix
+
+**Measured after the live round, by `scripts/16_live_model_size.py`.** No VASP
+and no new labels: the ten measured gaps are the same ten throughout, and only
+the model that predicts them changes. Each arm's queried labels are read back
+from `results/curves.csv`, the surrogate is refit on exactly those, and it is
+scored on the ten.
+
+| training set | n | MAE on the ten | mean prediction | all ten over-predicted |
+|---|---|---|---|---|
+| acquisition 150, `pt`, 20 seeds | 150 | 1.633 +- 0.333 eV | 2.145 eV | 20 of 20 seeds |
+| random 150, 20 seeds | 150 | 1.864 +- 0.271 eV | 2.376 eV | 20 of 20 seeds |
+| all 3,678, the live model | 3,678 | 1.868 eV | 2.379 eV | yes |
+
+against a measured mean of 0.512 eV. The last row reproduces entry 11's
+1.868 eV from an independent refit, which is the check that this script fits
+the model the live round actually used.
+
+**Twenty-four times the labels moves the error by 0.003 eV.** Random 150
+against the whole pool is 1.864 against 1.868, lower in 9 of 20 seeds, sign
+test p = 0.82. All forty of the smaller models over-predict all ten compounds,
+without one exception in four hundred pairs. Every model's mean prediction
+lands between 2.1 and 2.4 eV, where the pool's own mean is 2.428 eV, while the
+ten measure 0.512 eV.
+
+**Not claimed.** The acquisition-selected 150 score lower (1.633 eV, lower in
+15 of 20 seeds, sign test p = 0.041). That is marginal and has no mechanism
+behind it: those training sets average 2.398 eV against the pool's 2.428 eV,
+and a 0.03 eV shift in the training mean does not account for a 0.234 eV
+difference in the error. It is recorded here and is not used in the talk.
+
+**What this does and does not settle.** It removes one explanation for the
+live error -- a shortage of labels -- and leaves entry 11's three untouched.
+It is a statement about the surrogate's error outside the snapshot, not about
+the acquisition: the live round has no control arm and nothing here gives it
+one. The frozen result in entry 10 is unaffected, and in-distribution more
+labels clearly do help, from roughly 1.6 eV on the un-queried pool at 150
+labels (entry 10) to 0.734 eV under five-fold cross-validation on the whole
+pool (`scripts/14_cv.py`).
+
+**A by-product.** Ranking the whole 160-candidate live pool with each smaller
+model, 3.50 +- 1.57 of its top five are among the ten the full model picked,
+and 2.55 +- 1.50 for random 150, against 0.31 expected by chance. Far above
+chance, and spread from 0 to 5 across seeds, so the picks agree in tendency
+and not reliably.
+
+---
 
 ## AI policy
 
