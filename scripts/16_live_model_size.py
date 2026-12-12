@@ -38,7 +38,10 @@ BUDGET = cfg["campaign"]["budget"]
 
 frozen = pd.read_csv(cfg["pool"]["campaign_file"])
 live_pool = pd.read_csv("data/live_pool.csv")
-measured = pd.read_csv("data/live_labels.csv").dropna(subset=["gap"]).reset_index(drop=True)
+_lab = pd.read_csv("data/live_labels.csv")
+# Evaluation labels (scripts/17) belong to scripts/18, not to this entry.
+_lab = _lab[_lab.get("pick", "") != "eval"]
+measured = _lab.dropna(subset=["gap"]).reset_index(drop=True)
 curves = pd.read_csv("results/curves.csv")
 
 # One featurisation for everything, so every model sees the same columns in the

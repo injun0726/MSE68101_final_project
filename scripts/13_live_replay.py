@@ -33,6 +33,8 @@ for p in (log_path, labels_path):
 
 log = [json.loads(line) for line in log_path.open(encoding="utf-8")]
 labels = pd.read_csv(labels_path)
+# Evaluation labels (scripts/17) are not search results: entry 14.
+labels = labels[labels.get("pick", "") != "eval"]
 done = labels.dropna(subset=["gap"]).reset_index(drop=True)
 
 # --- the two records must agree -------------------------------------------
