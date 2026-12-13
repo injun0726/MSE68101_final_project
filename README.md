@@ -184,7 +184,7 @@ drew ten live candidates at random and froze every model's prediction over the
 whole live pool before any of them existed; nine of the ten had no label and
 were calculated. They carry `eval` in `data/live_labels.csv`, nothing is
 trained on them and they select nothing, and `scripts/13_live_replay.py`
-leaves them out, so no number above moves. `DECISIONS.md` entry 14 says what
+leaves them out, so no number above moves. `DECISIONS.md` entry 13 says what
 they are for and how their settings differ.
 
 Protocol, identical for every candidate: relax the cell from the supplied

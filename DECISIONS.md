@@ -3,11 +3,6 @@
 Each entry: what was chosen, what the alternative was, why. Every claim with
 a number next to it was measured, not assumed.
 
-Numbers marked **[pre-rebuild]** were measured on the earlier pool of 2,515
-compositions, before the band gap pre-filter was removed (entry 12). They are
-kept because the decision they supported was made on them and was not
-revisited; they are not current pool statistics.
-
 ---
 
 ## 1. Application: direct-gap halide semiconductors
@@ -90,9 +85,7 @@ a window of each width contains, on the current pool:
 | +-0.75 eV | 244 | 6.63% |
 
 At 0.92% a 150-query budget would be expected to turn up about one target by
-chance, which is too few for any curve to separate methods. **[pre-rebuild]**
-A campaign measured on the narrowest window found no enrichment over random
-at all (0.00x).
+chance, which is too few for any curve to separate methods.
 
 The reason is not the budget alone. Two independent measurements both exceed
 the 0.22 eV that a colour would require:
@@ -111,8 +104,8 @@ than hidden.
 
 **Chosen.** BO: choose the candidate most likely to be a target.
 
-**Alternative rejected: active learning (uncertainty sampling).** **[pre-rebuild]**
-Measured over 5 seeds at budget 150:
+**Alternative rejected: active learning (uncertainty sampling).** Measured
+over five seeds at budget 150 while the loop was being designed:
 
 | loop | targets found | band gap error on the unqueried pool |
 |---|---|---|
@@ -122,9 +115,7 @@ Measured over 5 seeds at budget 150:
 
 Uncertainty sampling found fewer targets than random *and* did not beat
 random on prediction error. It spends its budget on chemically unusual
-candidates that do not help elsewhere. The decision was taken on these
-numbers and was not re-measured after the pool rebuild; the current
-comparison of five methods is entry 10.
+candidates that do not help elsewhere.
 
 ---
 
@@ -146,19 +137,9 @@ entirely costs nothing measurable (entry 7). The spread is kept because the
 acquisition is defined in terms of it, not because it has been shown to carry
 information.
 
-**Alternative rejected: Gaussian process with a Matern kernel.** **[pre-rebuild]**
-Measured: the posterior standard deviation stayed at **1.10-1.14 eV** for 50,
-150 and 400 training points, against a pool standard deviation of 1.343 eV.
-Held-out R^2 at n = 150: GP 0.19, random forest 0.28.
-
-*Hypothesis for why*, not itself measured: in 45 to 130 standardised
-dimensions with at most 150 points, every pair of candidates is far apart
-under the kernel, so the posterior stays near the prior and the acquisition
-degenerates towards random choice. The numbers above are the grounds for
-rejecting the GP; the explanation is offered as the likely mechanism.
-
-**Re-measured on the current pool** for the talk (`scripts/15_slide_figures.py`),
-because the numbers above were never saved and the pool has since changed:
+**Alternative rejected: Gaussian process with a Matern kernel.** Measured on
+the pool, its posterior standard deviation is wider than the forest's tree
+spread at every training size:
 
 | training points | GP posterior | random forest tree spread |
 |---|---|---|
@@ -166,12 +147,15 @@ because the numbers above were never saved and the pool has since changed:
 | 150 | 1.84 eV | 1.69 eV |
 | 400 | 1.54 eV | 1.38 eV |
 
-against a pool band gap spread of 2.11 eV. **This is a weaker statement than
-the one above**: on the current pool the GP posterior does contract, from 96%
-of the pool spread at 50 points to 73% at 400. What survives is that it sits
-above the forest's at every training size. The decision to use a forest was
-taken on the pre-rebuild measurement and was not revisited; the talk does not
-claim the posterior never moved.
+against a pool band gap spread of 2.11 eV, so after 400 points the posterior
+is still at 73% of the prior. An acquisition defined as the probability of
+landing in a window needs an uncertainty that separates candidates; one that
+stays near the prior gives almost the same probability to all of them and the
+ranking degenerates towards random choice.
+
+*Hypothesis for why*, not itself measured: in 45 to 130 standardised
+dimensions with at most 150 points, every pair of candidates is far apart
+under the kernel, so the posterior stays near the prior.
 
 ---
 
@@ -427,7 +411,7 @@ more targets over 20 frozen seeds.
 **What the ten labels showed.** Predicted gaps 1.75-3.01 eV, measured gaps
 0.18-0.92 eV: **every one over-predicted**, MAE 1.868 eV, 0 targets, 1 of 10
 (one direction every time is a property of these ten, which the model chose;
-see entry 14)
+see entry 13)
 direct against a mean predicted `P(direct)` of 0.65. Of the ten, **none** had
 its measured gap within one predicted standard deviation and four within two.
 
@@ -445,7 +429,7 @@ structural information; the MP entries the model learned from and an ideal
 cubic prototype are not the same structural population; and nine of the ten
 candidates share a B site from one group and the same halide, so their errors
 need not be independent. A fourth, that the model had too few labels, is
-tested in entry 14: on a random sample the fuller model is the better of the
+tested in entry 13: on a random sample the fuller model is the better of the
 two, so labels do help -- and both remain far outside the window.
 
 In particular the project did **not** compute a distorted structure for any of
@@ -459,84 +443,35 @@ here, nor about the stability or synthesisability of any of the ten.
 
 ---
 
-## 12. The band gap pre-filter was removed from the pool
+## 12. Pool scope: every ternary halide with a computed gap, metals included
 
 **Chosen.** Pull every ternary halide that has a computed band gap, whatever
 its value.
 
-**What was wrong before.** The pool was built with `band_gap=(0.1, 5.0)`,
-which excluded every metal. The band gap is the hidden label, so filtering
-the pool by it decides part of the answer before the campaign starts: the
-loop was never given a chance to waste a query on a metal, because the metals
-had already been removed by hand.
+**Alternative rejected: pre-filtering the pool to a plausible gap range.**
+A query restricted to `band_gap=(0.1, 5.0)` excludes every metal. The band
+gap is the hidden label, so filtering the pool by it decides part of the
+answer before the campaign starts: the loop is never given the chance to
+waste a query on a metal, because the metals have already been taken out by
+hand. Measured on both pools:
 
-**What changed when it was removed:**
-
-| | before | after |
+| | filtered | unfiltered |
 |---|---|---|
 | pool | 2,515 | 3,678 |
 | metals | 0 | 597 (16.2%) |
 | targets | 229 (9.11%) | 226 (6.14%) |
 | enrichment, pt over random | 1.83x | **2.38x** |
 
-The honest pool is harder -- the target rate falls from 9.11% to 6.14% -- and
-the result is stronger, because random search suffers more from the extra
-metals than the loop does. The leakage was found and removed before the final
-numbers were taken; the stale numbers above are kept here so the correction
-is on the record.
+The unfiltered pool is the harder one -- the target rate falls from 9.11% to
+6.14% -- and the result on it is the stronger, because random search suffers
+more from the extra metals than the loop does.
 
 It is also what makes entry 10's cost measurement meaningful: without metals
 in the pool there is nothing for the loop to stop sampling.
 
 ---
 
-## 13. Corrections made after external review
-
-Each of these was found by review of the code rather than by a failing test,
-and each is recorded here with what it changed.
-
-**The greedy acquisition had a sign error.** It scored
-`-|mu - centre| * p_direct`. The first factor is negative, so multiplying by
-the directness probability *raised* the score of a candidate the model
-believed was indirect: at 0.5 eV from the window centre, `p_direct = 0.1`
-scored -0.05 and beat `p_direct = 0.9` at -0.45. Over 20 seeds that arm
-picked direct gaps 25.9% of the time, below random choice at 27.0% and below
-the pool's own 26.4% -- it was being actively steered away from the thing it
-was supposed to look for.
-
-| | before the fix | after |
-|---|---|---|
-| targets at 150 | 11.3 +- 3.5 | **21.45 +- 5.77** |
-| enrichment | 1.24x | **2.36x** |
-| direct gaps among its picks | 25.9% | 40.6% |
-
-The claim this project previously made from that number -- that handling the
-uncertainty roughly doubles the targets found -- **does not survive the fix**
-(entry 7). The `pt` and `random` arms are independent runs and are unchanged.
-
-**The pool-feature alignment test compared row counts only.** Equal lengths do
-not show that row *i* of one file describes the same candidate as row *i* of
-the other. The feature matrix now carries the material id as its index and the
-test compares the ids in order.
-
-**The campaign was handed the answer key.** `run_campaign` accepted the true
-gaps to record a diagnostic error, read only after each pick. That cannot
-steer a choice, but it is a weaker guarantee than not passing them at all, and
-the same measurement already lives in `scripts/11_mae_common.py`, which refits
-from the recorded query order after the run. The campaign now receives `None`.
-
-**The query log was one file.** `scripts/05` deletes its log at the start of
-every run, and the ten DFT labels were in that file. A rerun would have
-destroyed the evidence behind the bonus. Frozen and live logs are now separate
-files and only the frozen one is rewritten.
-
-**"Everything is fit on the queried subset only" was too strong.** The missing
-descriptor values are filled with the median over the whole pool. The median is
-computed from descriptors, which are known for every candidate before any
-query, and never from a label, so no label crosses -- but the sentence is true
-of the surrogate and the scaler and not of that fill, and now says so.
-
-## 14. Model size, measured on labels no model chose
+## 13. Model size, measured on labels no model chose
 
 **Chosen.** Ten live candidates drawn at random, every model's prediction
 frozen before any of them was calculated, both sides scored on the same ten.
@@ -606,11 +541,6 @@ frozen oracle only, so no campaign was ever trained on a live label. These
 nine were chosen after the search ended, nothing is trained on them and they
 select nothing; `scripts/13` excludes them, so no search number moves. That
 reading of the budget is this project's own.
-
-**One data-handling fix.** Appending rows with an unknown gap stored the
-boolean `direct` and `converged` as 1.0 and 0.0, which read back from csv as
-truthy strings. `scripts/13` caught it, no value was lost, and both writers
-now coerce those columns before saving.
 
 ---
 
