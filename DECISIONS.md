@@ -151,7 +151,7 @@ Measured: the posterior standard deviation stayed at **1.10-1.14 eV** for 50,
 150 and 400 training points, against a pool standard deviation of 1.343 eV.
 Held-out R^2 at n = 150: GP 0.19, random forest 0.28.
 
-*Hypothesis for why*, not itself measured: in 45 to 129 standardised
+*Hypothesis for why*, not itself measured: in 45 to 130 standardised
 dimensions with at most 150 points, every pair of candidates is far apart
 under the kernel, so the posterior stays near the prior and the acquisition
 degenerates towards random choice. The numbers above are the grounds for
@@ -426,6 +426,8 @@ more targets over 20 frozen seeds.
 
 **What the ten labels showed.** Predicted gaps 1.75-3.01 eV, measured gaps
 0.18-0.92 eV: **every one over-predicted**, MAE 1.868 eV, 0 targets, 1 of 10
+(one direction every time is a property of these ten, which the model chose;
+see entry 14)
 direct against a mean predicted `P(direct)` of 0.65. Of the ten, **none** had
 its measured gap within one predicted standard deviation and four within two.
 

@@ -31,7 +31,9 @@ python scripts/13_live_replay.py   # the ten DFT labels, from the stored log
 python scripts/14_cv.py            # how the model does in-distribution
 python scripts/18_eval_compare.py  # model size, on a random ten
 python scripts/19_reference_stability.py   # how far the reference moves on its own
-python scripts/06_figures.py       # figures/
+python scripts/06_figures.py       # the four figures of the written record
+python scripts/15_slide_figures.py # the talk's figures
+python scripts/20_live_figures.py  # the two live figures
 ```
 
 The script numbers are the order the scripts were written, not the order they
@@ -141,6 +143,9 @@ right trade depends on what the calculations are for.
 | `src/campaign.py` | one campaign: random starts, then acquisition |
 | `tests/` | the label-hiding and same-seed-same-run checks |
 | `DECISIONS.md` | every design choice, the alternative, and the measurement |
+
+Figures are not committed. The three scripts above rebuild every one of them
+into `figures/` from the data in this repository.
 
 ## The live oracle
 
