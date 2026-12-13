@@ -570,6 +570,18 @@ nineteen live compositions measured. By halide, the full-pool model gives
 F 0.856 eV (n = 2), Cl 0.854 (n = 1), Br 1.116 (n = 3), I 1.524 (n = 4), so
 the iodides of entry 11 are the worst but not by much.
 
+**A control arm, after the fact, and what it cannot do.** Entry 11 has no
+control: the live round never asked what ten candidates picked at random would
+have given. These ten are that, drawn for another purpose -- nine are new and
+the tenth, RbZnI3, is also in entry 11's ten. Neither set holds a target, 0
+against 0. That settles nothing about the acquisition, and the arithmetic says
+why: at the frozen pool's own rates a random ten finds nothing 53% of the time
+and an acquisition ten 21% of the time, so two empty arms is the single most
+likely outcome even if the enrichment of entry 10 holds here exactly. Ten
+labels cannot test enrichment. The efficiency claim rests on the frozen
+campaign, where it is measured against a control at the same budget over
+twenty seeds, and nothing here adds to or subtracts from it.
+
 **Over-prediction belongs to the picks, not the model.** Only 9 of the 21
 models over-predict every compound in this sample, and the full-pool model
 under-predicts AgBeF3, 1.738 against a measured 2.100. Entry 11's "all ten
