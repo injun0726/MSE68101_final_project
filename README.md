@@ -27,6 +27,7 @@ python -m pytest -q                # the label-hiding and alignment checks
 python scripts/05_campaign.py      # 5 methods x 20 seeds, about 30 minutes
 python scripts/10_metrics.py       # the numbers below
 python scripts/11_mae_common.py    # prediction error on a common set
+python scripts/12_validate.py      # the pool and the feature matrix agree
 python scripts/13_live_replay.py   # the ten DFT labels, from the stored log
 python scripts/14_cv.py            # how the model does in-distribution
 python scripts/18_eval_compare.py  # model size, on a random ten
@@ -42,6 +43,12 @@ are run: the block above is the run order.
 Two query logs are kept, not one: `results/frozen_query_log.jsonl` is rewritten
 by every campaign run, and `results/live_query_log.jsonl` holds the nineteen DFT
 labels and is never touched by it.
+
+**Twenty VASP cell relaxations were run for this project**: ten search labels,
+nine evaluation labels and one control on a composition the Materials Project
+already holds. `scripts/09_live_collect.py` is the step that reads a finished
+calculation and appends it to `data/live_labels.csv`; the control is reported
+in `DECISIONS.md` entry 11 and is not a label, so the file holds nineteen rows.
 
 ### Rebuilding the pool (not needed, and it changes the answer)
 
@@ -187,10 +194,12 @@ trained on them and they select nothing, and `scripts/13_live_replay.py`
 leaves them out, so no number above moves. `DECISIONS.md` entry 12 says what
 they are for and how their settings differ.
 
-Protocol, identical for every candidate: relax the cell from the supplied
-POSCAR, twice, the second run from the first run's CONTCAR. **The gap is read
-from the final electronic structure of that converged relaxation, not from a
-separate static run.** The starting lattice constant comes from ionic radii and
+Protocol for the ten: relax the cell from the supplied POSCAR, twice, the
+second run from the first run's CONTCAR. **The gap is read from the final
+electronic structure of that converged relaxation, not from a separate static
+run.** The nine evaluation labels use the same settings with two changes --
+spin polarisation, and one relaxation rather than two, the two runs of the ten
+having agreed in energy and in gap. `DECISIONS.md` entry 12 states both. The starting lattice constant comes from ionic radii and
 is off by -5.8% to +11.7%, which is why the cell is relaxed and not used as
 given.
 
