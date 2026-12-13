@@ -31,7 +31,7 @@ evaluate a device. The target is stated that way throughout.
 ## 2. Pool: Materials Project ternary halides, deduplicated, hull-filtered
 
 **Chosen.** Every ternary compound containing F, Cl, Br or I that has a
-computed band gap, **with no filter on the value of that gap** (entry 12).
+computed band gap, **with no filter on the value of that gap**.
 Deduplicated by composition keeping the lowest energy above hull. Filtered to
 `e_above_hull <= 0.05 eV/atom`.
 
@@ -54,6 +54,13 @@ the pool.
   composition-only, so polymorphs would be identical inputs with different
   labels. Measured: **1,355 compositions have more than one polymorph and
   their band gaps differ by 0.759 eV on average** (median 0.431, max 7.507).
+- *Pre-filter the pool to a plausible gap range.* A query restricted to
+  `band_gap=(0.1, 5.0)` excludes every metal. The band gap is the hidden
+  label, so filtering the pool by it decides part of the answer before the
+  campaign starts: the loop would never be given the chance to waste a query
+  on a metal, because the metals would already have been taken out by hand.
+  Keeping them is also what makes entry 10's cost measurement meaningful --
+  without metals in the pool there is nothing for the loop to stop sampling.
 
 **Why hull-filtered.** Stability is used as a pool filter rather than a hidden
 label, so the campaign searches among candidates that are plausibly
@@ -104,18 +111,13 @@ than hidden.
 
 **Chosen.** BO: choose the candidate most likely to be a target.
 
-**Alternative rejected: active learning (uncertainty sampling).** Measured
-over five seeds at budget 150 while the loop was being designed:
-
-| loop | targets found | band gap error on the unqueried pool |
-|---|---|---|
-| BO (probability of target) | 22.4 +- 2.4 | 1.052 |
-| random | 14.0 +- 3.9 | 0.946 |
-| AL (uncertainty sampling) | 11.8 +- 2.8 | 0.981 |
-
-Uncertainty sampling found fewer targets than random *and* did not beat
-random on prediction error. It spends its budget on chemically unusual
-candidates that do not help elsewhere.
+**Alternative rejected: active learning (uncertainty sampling).** The task is
+to find targets inside a fixed budget, not to build a model of the whole pool.
+Uncertainty sampling spends its queries on the candidates the surrogate is
+least sure about, which are the chemically unusual ones, and a target found
+counts the same whether or not the model understood it in advance. Entry 10
+measures the trade from the other side: the arms that search best predict
+worst.
 
 ---
 
@@ -184,23 +186,18 @@ rather than asserted:
 - `pt_explore` - the same probability with every predicted uncertainty
   multiplied by `beta = 2`.
 
-**On `beta`: it was never tuned, because `beta = 1` is the definition.** The
-acquisition is stated as the probability that a candidate is a target. At
-`beta = 1` the score is that probability, unmodified; any other value
-deliberately widens a posterior that the model already reported. So `beta = 1`
-is the setting that needs no argument, and `beta != 1` is the one that does.
-`pt` has used `beta = 1` since it was written; nothing was selected.
-
-`pt_explore` at `beta = 2` is the usual way of buying exploration, run as a
-control rather than as a candidate: it found **19.70 +- 5.09 targets against
-21.70 +- 5.26**, so the standard heuristic did not help here.
-
-**`beta` is not swept, and that is deliberate.** The premise of the project is
-that a query is expensive: one campaign is 150 DFT calculations, so a sweep
-over four settings at 20 seeds would be 12,000 of them spent on tuning rather
-than on searching. Choosing a value after seeing which one won would also sit
-badly beside the rule in entry 10 that the metrics were fixed before the
-results were read.
+**On `beta`.** It is a **scaling factor on the predicted uncertainty**, not an
+exploration dial with a tuned setting. At `beta = 1` the score is the
+probability the model reported, unmodified; any other value deliberately
+widens a posterior the model already gave, so `beta = 1` is the setting that
+needs no argument and `beta != 1` is the one that does. It is not swept
+because a query is expensive: four settings at 20 seeds would be 12,000 DFT
+calculations spent on tuning rather than searching, and choosing a value after
+seeing which one won would sit badly beside the rule in entry 10 that the
+metrics were fixed before the results were read. `pt_explore` at `beta = 2` is
+the usual way of buying exploration, run as a control rather than as a
+candidate: it found **19.70 +- 5.09 targets against 21.70 +- 5.26** (paired
+11-1-8, t = 1.49), so the standard heuristic did not help here.
 
 **The per-candidate spread does carry information, and the ablation has to be
 done carefully to see it.** Measured over 20 seeds:
@@ -246,16 +243,9 @@ The spread is not an explicit exploration bonus added to the score. It sets
 by candidate, and so how sharply the mean prediction is trusted. Widening it
 uniformly (`beta = 2`) found fewer targets here; that is a result about this
 acquisition at this budget and not a general finding that exploration does not
-help.
-
-**On `beta`.** It is a **scaling factor on the predicted uncertainty**, not an
-exploration dial with a tuned setting. Enlarging the predicted uncertainty
-makes the window probability flatter across candidates. `beta = 1` found more
-targets than `beta = 2` (21.70 against 19.70; paired 11-1-8, t = 1.49), so the
-plain probability is the headline and the widened one is reported as the
-comparison it is. Neither widening the uncertainty nor removing it changes the
-result much, which is consistent with the spread being a weak estimate to
-begin with (entry 6, and the live calibration in entry 11).
+help. Neither widening the spread nor removing it changes the result much,
+which is consistent with the spread being a weak estimate to begin with
+(entry 6, and the live calibration in entry 11).
 
 ---
 
@@ -411,7 +401,7 @@ more targets over 20 frozen seeds.
 **What the ten labels showed.** Predicted gaps 1.75-3.01 eV, measured gaps
 0.18-0.92 eV: **every one over-predicted**, MAE 1.868 eV, 0 targets, 1 of 10
 (one direction every time is a property of these ten, which the model chose;
-see entry 13)
+see entry 12)
 direct against a mean predicted `P(direct)` of 0.65. Of the ten, **none** had
 its measured gap within one predicted standard deviation and four within two.
 
@@ -429,7 +419,7 @@ structural information; the MP entries the model learned from and an ideal
 cubic prototype are not the same structural population; and nine of the ten
 candidates share a B site from one group and the same halide, so their errors
 need not be independent. A fourth, that the model had too few labels, is
-tested in entry 13: on a random sample the fuller model is the better of the
+tested in entry 12: on a random sample the fuller model is the better of the
 two, so labels do help -- and both remain far outside the window.
 
 In particular the project did **not** compute a distorted structure for any of
@@ -443,35 +433,7 @@ here, nor about the stability or synthesisability of any of the ten.
 
 ---
 
-## 12. Pool scope: every ternary halide with a computed gap, metals included
-
-**Chosen.** Pull every ternary halide that has a computed band gap, whatever
-its value.
-
-**Alternative rejected: pre-filtering the pool to a plausible gap range.**
-A query restricted to `band_gap=(0.1, 5.0)` excludes every metal. The band
-gap is the hidden label, so filtering the pool by it decides part of the
-answer before the campaign starts: the loop is never given the chance to
-waste a query on a metal, because the metals have already been taken out by
-hand. Measured on both pools:
-
-| | filtered | unfiltered |
-|---|---|---|
-| pool | 2,515 | 3,678 |
-| metals | 0 | 597 (16.2%) |
-| targets | 229 (9.11%) | 226 (6.14%) |
-| enrichment, pt over random | 1.83x | **2.38x** |
-
-The unfiltered pool is the harder one -- the target rate falls from 9.11% to
-6.14% -- and the result on it is the stronger, because random search suffers
-more from the extra metals than the loop does.
-
-It is also what makes entry 10's cost measurement meaningful: without metals
-in the pool there is nothing for the loop to stop sampling.
-
----
-
-## 13. Model size, measured on labels no model chose
+## 12. Model size, measured on labels no model chose
 
 **Chosen.** Ten live candidates drawn at random, every model's prediction
 frozen before any of them was calculated, both sides scored on the same ten.
