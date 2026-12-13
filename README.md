@@ -150,6 +150,7 @@ right trade depends on what the calculations are for.
 | `src/campaign.py` | one campaign: random starts, then acquisition |
 | `tests/` | the label-hiding and same-seed-same-run checks |
 | `DECISIONS.md` | every design choice, the alternative, and the measurement |
+| `scripts/01_probe.py` | a one-off Materials Project query, kept for provenance; it needs an API key and nothing in the pipeline reads it |
 
 Figures are not committed. The three scripts above rebuild every one of them
 into `figures/` from the data in this repository.
